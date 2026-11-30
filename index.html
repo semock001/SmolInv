@@ -3417,7 +3417,7 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
-      <p class="hint">SmolInv · Prototyp-Version 0.5 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
+      <p class="hint">SmolInv · Prototyp-Version 0.6 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
   $('#aiP').value = ai.provider;
   const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
   ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
