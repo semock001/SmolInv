@@ -1,0 +1,3426 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f6f5c"><title>Inventar</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<style>:root{
+  --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e4e2dc;
+  --accent:#1f6f5c; --accent-2:#e6f2ee; --warn:#b4541a; --warn-bg:#fbefe6;
+  --danger:#b3261e; --ok:#2e7d32; --radius:14px;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#141413;--card:#1f1f1d;--ink:#eeece6;--muted:#a19f98;--line:#33322f;
+  --accent:#5fc3a6;--accent-2:#1c302a;--warn:#f0a36b;--warn-bg:#3a2717;--danger:#ff8a80;--ok:#81c784}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:84px;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+header.top h1{font-size:20px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+header.top h1 .sub{font-size:13px;color:var(--muted);font-weight:400;margin-left:auto}
+main{padding:12px 14px;max-width:760px;margin:0 auto}
+.search{display:flex;gap:8px}
+.search input{flex:1}
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=password],input[type=url],select,textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+textarea{min-height:76px;resize:vertical}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tag{display:inline-block;background:var(--accent-2);color:var(--accent);border-radius:6px;padding:2px 7px;font-size:12px;margin:2px 3px 0 0}
+.btn{border:0;border-radius:10px;padding:10px 14px;min-height:44px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.danger{background:var(--danger)}
+.btn.small{min-height:34px;padding:6px 10px;font-size:14px}
+.btn:disabled{opacity:.5}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px;margin-bottom:10px}
+.list .item{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px;margin-bottom:8px;cursor:pointer}
+.thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--line);flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:24px}
+.item .meta{flex:1;min-width:0}
+.item .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .info{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{font-size:12px;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.st-verfuegbar{display:none}
+.st-verliehen,.st-reparatur{background:var(--warn-bg);color:var(--warn)}
+.st-verkauf,.st-geliehen{background:var(--accent-2);color:var(--accent)}
+.st-verkauft,.st-weg,.st-geloescht{background:var(--line);color:var(--muted)}
+.overdue{color:var(--danger);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.grid .tile{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);cursor:pointer}
+.grid .tile img,.grid .tile .ph{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--line)}
+.grid .tile div.t{padding:6px 8px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom button{flex:1;background:none;border:0;padding:8px 0 10px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.bottom button .ic{font-size:20px}
+nav.bottom button.on{color:var(--accent);font-weight:600}
+.fab{position:fixed;right:18px;bottom:84px;width:62px;height:62px;border-radius:50%;background:var(--accent);color:#fff;border:0;font-size:28px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:31}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 24px}
+.sheet h2{margin:4px 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+.sheet h2 .x{margin-left:auto;background:none;border:0;font-size:26px;line-height:1;color:var(--muted);padding:4px 8px}
+.photos{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.photos img{height:150px;border-radius:12px;object-fit:cover}
+.photos .add{height:150px;width:110px;border:2px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none;background:none;font-size:14px}
+.hint{font-size:13px;color:var(--muted)}
+.ai-box{background:var(--accent-2);color:var(--accent);border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+.ai-box.err{background:var(--warn-bg);color:var(--warn)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+.tree .node{padding:10px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;cursor:pointer}
+.tree .node .cnt{margin-left:auto;font-size:13px;color:var(--muted)}
+.badge{font-size:11px;border-radius:6px;padding:1px 6px;background:var(--line);color:var(--muted)}
+.badge.shared{background:var(--accent-2);color:var(--accent)}
+.hist{font-size:13px;border-left:2px solid var(--line);padding-left:10px;margin-left:4px}
+.hist div{margin:4px 0}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-size:14px;max-width:90vw}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.qr svg{width:220px;height:220px;background:#fff;padding:8px;border-radius:8px}
+video.scan{width:100%;border-radius:12px;background:#000}
+h3{font-size:15px;margin:16px 0 6px}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+.section-title h3{margin:0}
+@media print{
+  body *{visibility:hidden}
+  #print, #print *{visibility:visible}
+  #print{position:absolute;left:0;top:0;width:100%}
+}
+#print{display:none}
+#print.on{display:block;background:#fff;color:#000}
+.labels{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;padding:8mm}
+.label{border:1px dashed #999;padding:3mm;display:flex;gap:3mm;align-items:center;font-size:10pt;break-inside:avoid}
+.label svg{width:26mm;height:26mm;flex:none}
+</style></head>
+<body><p style="padding:20px">Lädt …</p>
+<script>//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+</script>
+<script>'use strict';
+/* =========================================================
+   Inventar – Prototyp (PWA, Android-first)
+   Daten lokal in IndexedDB. Optional Cloud-KI per eigenem Schlüssel.
+   ========================================================= */
+
+// ---------- Helpers ----------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const fmtDate = d => d ? new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('de-DE') : '';
+const fmtEUR = n => (n || n === 0) && n !== '' ? Number(n).toLocaleString('de-DE', {style:'currency', currency:'EUR'}) : '';
+const addMonths = (iso, m) => { const d = new Date(iso + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m)); return d.toISOString().slice(0, 10); };
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+function toast(msg, ms = 2600) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+}
+const b64u = { enc: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+               dec: s => decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))) };
+
+// ---------- Storage (IndexedDB) ----------
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('inventar', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        for (const s of ['items', 'locations', 'persons', 'photos', 'meta']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' });
+      };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(store, mode); const s = t.objectStore(store);
+      const out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : out); t.onerror = () => rej(t.error);
+    });
+  },
+  all(store) { return new Promise((res, rej) => { const r = this.db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  get(store, id) { return new Promise((res, rej) => { const r = this.db.transaction(store).objectStore(store).get(id); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  put(store, obj) { return this.tx(store, 'readwrite', s => s.put(obj)); },
+  del(store, id) { return this.tx(store, 'readwrite', s => s.delete(id)); },
+  clear(store) { return this.tx(store, 'readwrite', s => s.clear()); },
+};
+
+// ---------- State ----------
+const S = {
+  items: [], locations: [], persons: [],
+  meta: { id: 'meta', me: 'Ich', counter: 0, ai: { provider: 'none', key: '', model: '' }, gClientId: '', lastBackup: null,
+          categories: null, sessionLocation: null, autoBackup: true },
+  view: 'inventar', layout: 'list',
+  filter: { q: '', status: 'aktiv', cat: '', loc: '', person: '', owner: '', sort: 'neu' },
+};
+
+const DEFAULT_CATS = {
+  'Werkzeug': ['Elektrowerkzeug', 'Handwerkzeug', 'Messgeräte', 'Akkus & Ladegeräte', 'Zubehör'],
+  'Elektronik': ['Computer', 'Telefon & Tablet', 'Audio & Video', 'Kabel & Adapter', 'Foto'],
+  'Haushalt': ['Küche', 'Reinigung', 'Textilien', 'Möbel', 'Beleuchtung'],
+  'Garten': ['Gartengeräte', 'Bewässerung', 'Gartenmöbel', 'Grill'],
+  'Sport & Freizeit': ['Fahrrad', 'Wintersport', 'Wassersport', 'Fitness', 'Spiele'],
+  'Camping & Reise': ['Zelt & Schlafen', 'Kochen', 'Gepäck'],
+  'Fahrzeug': ['Zubehör', 'Pflege', 'Reifen', 'Werkzeug'],
+  'Elektro-/Installationsmaterial': ['Kabel & Leitungen', 'Klemmen & Verbinder', 'Schalter & Dosen', 'Sicherungen'],
+  'Büro': ['Bürotechnik', 'Bürobedarf', 'Bücher'],
+  'Medien': ['Bücher', 'Filme', 'Musik', 'Spiele'],
+  'Kleidung': ['Jacken', 'Schuhe', 'Arbeitskleidung'],
+  'Deko & Saison': ['Weihnachten', 'Ostern', 'Party'],
+  'Spielzeug': ['Kinder', 'Modellbau'],
+  'Dokumente & Wertsachen': ['Dokumente', 'Schmuck', 'Sammlerstücke'],
+  'Sonstiges': ['Sonstiges'],
+};
+const STATUS = {
+  verfuegbar: 'verfügbar', verliehen: 'verliehen', reparatur: 'in Reparatur', verkauf: 'zum Verkauf',
+  verkauft: 'verkauft', weg: 'verschenkt/entsorgt', geloescht: 'Papierkorb', geliehen: 'von anderen geliehen',
+};
+const LOC_TYPES = ['Ort', 'Raum', 'Möbel', 'Kiste', 'Fahrzeug'];
+const ROLES = { besitzer: 'Besitzer', bearbeiter: 'Bearbeiter', betrachter: 'Betrachter' };
+
+async function load() {
+  await DB.open();
+  [S.items, S.locations, S.persons] = await Promise.all([DB.all('items'), DB.all('locations'), DB.all('persons')]);
+  const m = await DB.get('meta', 'meta'); if (m) S.meta = Object.assign(S.meta, m);
+  if (!S.meta.categories) S.meta.categories = JSON.parse(JSON.stringify(DEFAULT_CATS));
+  // Papierkorb nach 30 Tagen leeren
+  const limit = Date.now() - 30 * 864e5;
+  for (const it of S.items.filter(i => i.status === 'geloescht' && i.deletedAt && i.deletedAt < limit)) await hardDelete(it);
+}
+const saveMeta = () => DB.put('meta', S.meta);
+async function saveItem(it) { it.updatedAt = Date.now(); if (!S.items.includes(it)) S.items.push(it); await DB.put('items', it); }
+async function saveLoc(l) { if (!S.locations.includes(l)) S.locations.push(l); await DB.put('locations', l); }
+async function savePerson(p) { if (!S.persons.includes(p)) S.persons.push(p); await DB.put('persons', p); }
+async function hardDelete(it) {
+  for (const pid of it.photos || []) await DB.del('photos', pid);
+  S.items = S.items.filter(i => i !== it); await DB.del('items', it.id);
+}
+function nextShortId() { S.meta.counter = (S.meta.counter || 0) + 1; saveMeta(); return 'INV-' + String(S.meta.counter).padStart(5, '0'); }
+function hist(it, type, text) { (it.history ||= []).push({ at: Date.now(), type, text }); }
+
+// ---------- Locations & ownership ----------
+const locById = id => S.locations.find(l => l.id === id);
+const personById = id => S.persons.find(p => p.id === id);
+function locPath(id) { const p = []; let l = locById(id); let g = 0; while (l && g++ < 20) { p.unshift(l.name); l = locById(l.parent); } return p.join(' › '); }
+function locChildren(id) { return S.locations.filter(l => (l.parent || null) === (id || null)).sort((a, b) => a.name.localeCompare(b.name)); }
+function locDescendants(id) { const out = [id]; for (const c of locChildren(id)) out.push(...locDescendants(c.id)); return out; }
+// Freigabe wird vom nächsten Elternstandort mit eigener Einstellung geerbt
+function locSharing(id) {
+  let l = locById(id); let g = 0;
+  while (l && g++ < 20) { if (l.sharing && l.sharing.mode !== 'erben') return { ...l.sharing, from: l }; l = locById(l.parent); }
+  return { mode: 'persoenlich', members: [], from: null };
+}
+function sharingLabel(id) {
+  const s = locSharing(id);
+  if (s.mode === 'persoenlich') return 'persönlich';
+  const names = (s.members || []).map(m => personById(m.person)?.name).filter(Boolean);
+  return (s.mode === 'spielwiese' ? 'Spielwiese' : 'geteilt') + (names.length ? ' mit ' + names.join(', ') : '');
+}
+function itemOwners(it) {
+  if (it.owner) return [personById(it.owner)?.name || '?'];
+  const s = locSharing(it.location);
+  const owners = [S.meta.me];
+  if (s.mode !== 'persoenlich') for (const m of s.members || []) if (m.role === 'besitzer') owners.push(personById(m.person)?.name);
+  return owners.filter(Boolean);
+}
+function nearestPlace(lat, lng) {
+  let best = null, bestD = Infinity;
+  for (const l of S.locations) if (l.gps) {
+    const d = haversine(lat, lng, l.gps.lat, l.gps.lng);
+    if (d <= (l.gps.radius || 150) && d < bestD) { best = l; bestD = d; }
+  }
+  return best;
+}
+function haversine(a, b, c, d) { const R = 6371e3, r = x => x * Math.PI / 180; const x = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
+function getPosition(timeout = 6000) {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => res(null), { enableHighAccuracy: true, timeout, maximumAge: 60000 });
+  });
+}
+async function suggestLocation() {
+  // 1. Sitzungs-Standort (zuletzt benutzt, < 2 h) 2. GPS → nächster Ort
+  const sl = S.meta.sessionLocation;
+  const pos = await getPosition(4000);
+  if (pos) {
+    const place = nearestPlace(pos.lat, pos.lng);
+    if (place) {
+      if (sl && Date.now() - sl.at < 2 * 3600e3 && locDescendants(place.id).includes(sl.id)) return { id: sl.id, why: 'zuletzt benutzt in ' + place.name };
+      return { id: place.id, why: 'per GPS erkannt' };
+    }
+  }
+  if (sl && Date.now() - sl.at < 2 * 3600e3 && locById(sl.id)) return { id: sl.id, why: 'zuletzt benutzt' };
+  return null;
+}
+
+// ---------- Images ----------
+function fileToImage(file) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = URL.createObjectURL(file); }); }
+function resize(img, max, q = 0.82) {
+  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q);
+}
+async function processPhoto(file) {
+  const img = await fileToImage(file);
+  return { full: resize(img, 1400), thumb: resize(img, 240, .7), ai: resize(img, 1024, .8), img };
+}
+
+// ---------- KI ----------
+const AI = {
+  mobilenet: null,
+  async onDevice(img) {
+    const out = { tags: [], codes: [] };
+    // Barcodes / QR direkt im Gerät (Chrome Android)
+    try { if ('BarcodeDetector' in window) { const bd = new BarcodeDetector(); const r = await bd.detect(img); out.codes = r.map(x => ({ format: x.format, value: x.rawValue })); } } catch (e) {}
+    // Bildklassifizierung on-device (TensorFlow.js MobileNet, einmalig geladen, danach offline im Cache)
+    try {
+      if (!this.mobilenet) {
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js');
+        this.mobilenet = await window.mobilenet.load({ version: 2, alpha: 1.0 });
+      }
+      const preds = await this.mobilenet.classify(img, 5);
+      out.tags = preds.filter(p => p.probability > 0.05).flatMap(p => p.className.split(',').map(s => s.trim())).slice(0, 6);
+      out.conf = preds[0]?.probability;
+    } catch (e) { out.err = 'On-Device-Modell nicht verfügbar (' + (e.message || e) + ')'; }
+    return out;
+  },
+  prompt() {
+    const cats = Object.entries(S.meta.categories).map(([k, v]) => k + ': ' + v.join(', ')).join('\n');
+    return `Du inventarisierst Gegenstände für eine private Inventar-App. Analysiere das Foto und antworte NUR mit JSON (keine Erklärung):
+{"name": "kurzer, präziser deutscher Name inkl. Marke/Modell falls erkennbar",
+ "beschreibung": "2-3 Sätze auf Deutsch",
+ "schlagwoerter": ["5-10 deutsche Schlagwörter"],
+ "hauptkategorie": "eine aus der Liste",
+ "unterkategorie": "eine passende aus der Liste oder ein neuer kurzer Vorschlag",
+ "marke": "", "modell": "", "seriennummer": "falls lesbar, sonst leer",
+ "zustand": "neu|gut|gebraucht|defekt", "zeitwert_eur": Zahl oder null,
+ "sicherheit": Zahl 0-1}
+Kategorien (Haupt: Unter):
+${cats}`;
+  },
+  async cloud(dataUrl) {
+    const { provider, key, model } = S.meta.ai; const b64 = dataUrl.split(',')[1];
+    let text;
+    if (provider === 'anthropic') {
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: model || 'claude-sonnet-5-5', max_tokens: 800, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: this.prompt() }] }] }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); text = j.content.map(c => c.text || '').join('');
+    } else if (provider === 'gemini') {
+      const m = model || 'gemini-2.5-flash';
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: this.prompt() }] }], generationConfig: { responseMimeType: 'application/json' } }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); text = j.candidates[0].content.parts.map(p => p.text || '').join('');
+    } else if (provider === 'openai') {
+      const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
+        body: JSON.stringify({ model: model || 'gpt-4o-mini', response_format: { type: 'json_object' }, messages: [{ role: 'user', content: [{ type: 'text', text: this.prompt() }, { type: 'image_url', image_url: { url: dataUrl } }] }] }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); text = j.choices[0].message.content;
+    } else throw new Error('Kein Anbieter');
+    const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('Antwort ohne JSON'); return JSON.parse(m[0]);
+  },
+  async text(prompt) {
+    const { provider, key, model } = S.meta.ai;
+    if (provider === 'anthropic') {
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: model || 'claude-sonnet-5-5', max_tokens: 700, messages: [{ role: 'user', content: prompt }] }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); return j.content.map(c => c.text || '').join('');
+    } else if (provider === 'gemini') {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); return j.candidates[0].content.parts.map(p => p.text || '').join('');
+    } else if (provider === 'openai') {
+      const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ model: model || 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }] }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); return j.choices[0].message.content;
+    }
+    throw new Error('Keine Cloud-KI eingerichtet');
+  },
+  get hasCloud() { return S.meta.ai.provider !== 'none' && !!S.meta.ai.key; },
+};
+function loadScript(src) { return new Promise((res, rej) => { if ($(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Laden fehlgeschlagen')); document.head.appendChild(s); }); }
+
+// ---------- QR ----------
+function qrSvg(text, cell = 4) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: cell, margin: 2, scalable: true });
+}
+async function scanQR() {
+  // Kamera-Scan per BarcodeDetector; Fallback: Foto aufnehmen
+  return new Promise(async resolve => {
+    const sh = sheet('QR / Barcode scannen', `<video class="scan" playsinline muted></video><p class="hint">Code ins Bild halten.</p>
+      <div class="btns"><button class="btn sec" data-photo>Stattdessen Foto aufnehmen</button></div>`, () => { stop(); resolve(null); });
+    const video = $('video', sh.el); let stream, done = false, timer;
+    const stop = () => { done = true; clearTimeout(timer); stream?.getTracks().forEach(t => t.stop()); };
+    const finish = v => { if (done) return; stop(); sh.close(true); resolve(v); };
+    $('[data-photo]', sh.el).onclick = async () => {
+      const f = await pickFile(true); if (!f) return; const img = await fileToImage(f);
+      try { const r = await new BarcodeDetector().detect(img); if (r[0]) return finish(r[0].rawValue); } catch (e) {}
+      toast('Kein Code erkannt');
+    };
+    if (!('BarcodeDetector' in window)) { $('.hint', sh.el).textContent = 'Live-Scan wird von diesem Browser nicht unterstützt (Chrome auf Android nutzen).'; return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = stream; await video.play();
+      const bd = new BarcodeDetector();
+      const tick = async () => { if (done) return; try { const r = await bd.detect(video); if (r[0]) return finish(r[0].rawValue); } catch (e) {} timer = setTimeout(tick, 250); };
+      tick();
+    } catch (e) { $('.hint', sh.el).textContent = 'Kamera nicht verfügbar: ' + e.message; }
+  });
+}
+function pickFile(capture = true, accept = 'image/*') {
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (capture) i.capture = 'environment';
+    i.onchange = () => res(i.files[0] || null); i.click();
+  });
+}
+async function handleScannedCode(code) {
+  if (!code) return;
+  let m;
+  if ((m = code.match(/INV:([\w-]+)/))) { const it = S.items.find(i => i.id === m[1] || i.shortId === m[1]); if (it) return openItem(it); }
+  if ((m = code.match(/LOC:([\w-]+)/))) { const l = locById(m[1]); if (l) return openLocation(l); }
+  if ((m = code.match(/#h=([\w-]+)/)) || (m = code.match(/^H1:([\w-]+)$/))) return receiveHandover(m[1]);
+  if ((m = code.match(/#r=([\w-]+)/))) return receiveReturn(m[1]);
+  const hit = S.items.find(i => i.ean === code || i.serial === code);
+  if (hit) return openItem(hit);
+  toast('Unbekannter Code: ' + code.slice(0, 40));
+}
+
+// ---------- UI: Sheet ----------
+function sheet(title, html, onClose) {
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet" role="dialog"><h2>${esc(title)}<button class="x" aria-label="Schließen">×</button></h2>${html}</div>`;
+  document.body.appendChild(bg); document.body.style.overflow = 'hidden';
+  const close = (silent) => { bg.remove(); if (!$('.sheet-bg')) document.body.style.overflow = ''; if (!silent && onClose) onClose(); };
+  $('.x', bg).onclick = () => close();
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  return { el: $('.sheet', bg), close };
+}
+function confirmBox(text, okLabel = 'OK', danger = false) {
+  return new Promise(res => {
+    const sh = sheet('Bitte bestätigen', `<p>${esc(text)}</p><div class="btns"><button class="btn ${danger ? 'danger' : ''}" data-ok>${esc(okLabel)}</button><button class="btn sec" data-no>Abbrechen</button></div>`, () => res(false));
+    $('[data-ok]', sh.el).onclick = () => { sh.close(true); res(true); };
+    $('[data-no]', sh.el).onclick = () => { sh.close(true); res(false); };
+  });
+}
+function askText(title, label, value = '') {
+  return new Promise(res => {
+    const sh = sheet(title, `<label>${esc(label)}</label><input type="text" id="askI" value="${esc(value)}"><div class="btns"><button class="btn" id="askOk">OK</button></div>`, () => res(null));
+    const i = $('#askI', sh.el); setTimeout(() => i.focus(), 50);
+    const ok = () => { sh.close(true); res(i.value.trim()); };
+    $('#askOk', sh.el).onclick = ok; i.onkeydown = e => { if (e.key === 'Enter') ok(); };
+  });
+}
+function locOptions(selected, allowEmpty = true, emptyLabel = '– kein Standort –') {
+  const out = allowEmpty ? [`<option value="">${esc(emptyLabel)}</option>`] : [];
+  const walk = (pid, depth) => { for (const l of locChildren(pid)) { out.push(`<option value="${l.id}" ${l.id === selected ? 'selected' : ''}>${'  '.repeat(depth)}${depth ? '└ ' : ''}${esc(l.name)}</option>`); walk(l.id, depth + 1); } };
+  walk(null, 0); return out.join('');
+}
+function personOptions(selected, emptyLabel = '– Person wählen –') {
+  return `<option value="">${esc(emptyLabel)}</option>` + S.persons.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${p.id}" ${p.id === selected ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+}
+
+// ---------- Render: Shell ----------
+const VIEWS = { inventar: ['📦', 'Inventar'], orte: ['📍', 'Orte'], leihe: ['🤝', 'Verleih'], erinnerungen: ['⏰', 'Termine'], mehr: ['⚙️', 'Mehr'] };
+function render() {
+  const nav = $('nav.bottom');
+  nav.innerHTML = Object.entries(VIEWS).map(([k, [ic, l]]) => `<button data-v="${k}" class="${S.view === k ? 'on' : ''}"><span class="ic">${ic}</span>${l}</button>`).join('');
+  $$('button', nav).forEach(b => b.onclick = () => { S.view = b.dataset.v; render(); window.scrollTo(0, 0); });
+  ({ inventar: renderInventar, orte: renderOrte, leihe: renderLeihe, erinnerungen: renderErinnerungen, mehr: renderMehr })[S.view]();
+}
+
+// ---------- Inventar-Liste ----------
+function filteredItems() {
+  const f = S.filter; const q = norm(f.q).split(/\s+/).filter(Boolean);
+  const locSet = f.loc ? new Set(locDescendants(f.loc)) : null;
+  let arr = S.items.filter(it => {
+    if (f.status === 'aktiv' && ['verkauft', 'weg', 'geloescht', 'geliehen'].includes(it.status)) return false;
+    if (f.status !== 'aktiv' && f.status !== 'alle' && it.status !== f.status) return false;
+    if (f.status === 'alle' && it.status === 'geloescht') return false;
+    if (f.cat && it.cat !== f.cat) return false;
+    if (locSet && !locSet.has(it.location)) return false;
+    if (f.person && it.loan?.person !== f.person && it.sale?.buyer !== f.person) return false;
+    if (f.owner === 'meine' && locSharing(it.location).mode !== 'persoenlich' && !it.owner) return false;
+    if (f.owner === 'geteilt' && locSharing(it.location).mode === 'persoenlich') return false;
+    if (q.length) {
+      const hay = norm([it.name, it.desc, (it.tags || []).join(' '), it.cat, it.sub, it.brand, it.model, it.serial, it.ean, it.notes, it.shortId, locPath(it.location), personById(it.loan?.person)?.name].join(' '));
+      if (!q.every(w => hay.includes(w))) return false;
+    }
+    return true;
+  });
+  const by = { neu: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0), name: (a, b) => a.name.localeCompare(b.name), wert: (a, b) => (b.value || b.price || 0) - (a.value || a.price || 0),
+               ort: (a, b) => locPath(a.location).localeCompare(locPath(b.location)), rueckgabe: (a, b) => (a.loan?.due || '9').localeCompare(b.loan?.due || '9') };
+  return arr.sort(by[f.sort] || by.neu);
+}
+function itemThumb(it, cls = 'thumb') { return it.thumb ? `<img class="${cls}" src="${it.thumb}" alt="">` : `<div class="${cls}">📦</div>`; }
+function statusBadge(it) {
+  const od = it.status === 'verliehen' && it.loan?.due && it.loan.due < todayISO();
+  return `<span class="status st-${it.status} ${od ? 'overdue' : ''}">${od ? 'überfällig' : esc(STATUS[it.status])}</span>`;
+}
+function renderInventar() {
+  const f = S.filter; const items = filteredItems();
+  const total = items.reduce((s, i) => s + Number(i.value || i.price || 0), 0);
+  $('#top').innerHTML = `<h1>Inventar <span class="sub">${items.length} Einträge${total ? ' · ' + fmtEUR(total) : ''}</span></h1>
+    <div class="search"><input type="search" id="q" placeholder="Suchen: Name, Schlagwort, Ort, Seriennr. …" value="${esc(f.q)}">
+      <button class="btn sec" id="scan" title="Code scannen">⌗</button><button class="btn sec" id="flt" title="Filter">⚙${(f.cat || f.loc || f.owner || f.sort !== 'neu') ? '•' : ''}</button><button class="btn sec" id="lay" title="Ansicht">${S.layout === 'list' ? '▦' : '☰'}</button></div>
+    <div class="chips" id="stChips">${[['aktiv', 'Bestand'], ['verliehen', 'Verliehen'], ['verkauf', 'Zum Verkauf'], ['reparatur', 'Reparatur'], ['geliehen', 'Geliehen'], ['verkauft', 'Verkauft'], ['alle', 'Alle'], ['geloescht', 'Papierkorb']]
+      .map(([k, l]) => `<button class="chip ${f.status === k ? 'on' : ''}" data-st="${k}">${l}</button>`).join('')}</div>
+    <div id="fBox" style="display:${S.showFilters ? 'block' : 'none'}"><div class="row" style="margin-top:6px">
+      <select id="fCat"><option value="">Alle Kategorien</option>${Object.keys(S.meta.categories).map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select id="fLoc">${locOptions(f.loc, true, 'Alle Orte')}</select></div>
+    <div class="row" style="margin-top:6px">
+      <select id="fOwner"><option value="">Alle Besitzverhältnisse</option><option value="meine" ${f.owner === 'meine' ? 'selected' : ''}>Nur persönliche</option><option value="geteilt" ${f.owner === 'geteilt' ? 'selected' : ''}>Nur geteilte</option></select>
+      <select id="fSort">${[['neu', 'Zuletzt geändert'], ['name', 'Name'], ['wert', 'Wert'], ['ort', 'Ort'], ['rueckgabe', 'Rückgabedatum']].map(([k, l]) => `<option value="${k}" ${f.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>`;
+  const qi = $('#q'); qi.oninput = () => { f.q = qi.value; drawList(); };
+  $('#scan').onclick = async () => handleScannedCode(await scanQR());
+  $('#flt').onclick = () => { S.showFilters = !S.showFilters; renderInventar(); };
+  $('#lay').onclick = () => { S.layout = S.layout === 'list' ? 'grid' : 'list'; renderInventar(); };
+  $$('#stChips .chip').forEach(c => c.onclick = () => { f.status = c.dataset.st; renderInventar(); });
+  $('#fCat').onchange = e => { f.cat = e.target.value; renderInventar(); };
+  $('#fLoc').onchange = e => { f.loc = e.target.value; renderInventar(); };
+  $('#fOwner').onchange = e => { f.owner = e.target.value; renderInventar(); };
+  $('#fSort').onchange = e => { f.sort = e.target.value; renderInventar(); };
+  drawList();
+}
+function drawList() {
+  const items = filteredItems(); const m = $('main');
+  if (!S.items.length) { m.innerHTML = `<div class="empty"><p style="font-size:42px;margin:0">📷</p><p>Noch nichts erfasst.<br>Tippe auf <b>+</b> und fotografiere deinen ersten Gegenstand.</p><button class="btn sec" id="demo">Beispieldaten laden</button></div>`; $('#demo').onclick = loadDemo; return; }
+  if (!items.length) { m.innerHTML = `<div class="empty">Keine Treffer.</div>`; return; }
+  if (S.layout === 'grid') {
+    m.innerHTML = `<div class="grid">${items.map(it => `<div class="tile" data-id="${it.id}">${it.thumb ? `<img src="${it.thumb}" alt="">` : '<div class="ph"></div>'}<div class="t">${esc(it.name)}</div></div>`).join('')}</div>`;
+  } else {
+    m.innerHTML = `<div class="list">${items.map(it => `<div class="item" data-id="${it.id}">${itemThumb(it)}<div class="meta"><div class="name">${esc(it.name)}</div>
+      <div class="info">${esc(locPath(it.location) || 'ohne Standort')}${it.status === 'verliehen' ? ' · an ' + esc(personById(it.loan?.person)?.name || '?') + (it.loan?.due ? ' bis ' + fmtDate(it.loan.due) : '') : ''}${it.status === 'geliehen' ? ' · von ' + esc(it.borrowedFrom?.name || '?') + (it.borrowedFrom?.due ? ' bis ' + fmtDate(it.borrowedFrom.due) : '') : ''}</div>
+      <div class="info">${esc([it.cat, it.sub].filter(Boolean).join(' › '))}${locSharing(it.location).mode !== 'persoenlich' ? ' · 👥' : ''}</div></div>${statusBadge(it)}</div>`).join('')}</div>`;
+  }
+  $$('[data-id]', m).forEach(el => el.onclick = () => openItem(S.items.find(i => i.id === el.dataset.id)));
+}
+
+// ---------- Erfassen ----------
+async function capture(prefill = {}) {
+  const file = await pickFile(true); if (!file) return;
+  const sh = sheet('Neuer Gegenstand', `<div class="ai-box"><span class="spinner"></span> Foto wird analysiert …</div>`, null);
+  let ph;
+  try { ph = await processPhoto(file); } catch (e) { sh.el.innerHTML += `<p>Foto konnte nicht gelesen werden.</p>`; return; }
+  const draft = Object.assign({ id: uid(), name: '', desc: '', tags: [], cat: '', sub: '', location: '', status: 'verfuegbar', _photos: [ph], reminders: [], history: [] }, prefill);
+  const locP = suggestLocation();
+  let aiInfo = '';
+  try {
+    if (AI.hasCloud) {
+      const r = await AI.cloud(ph.ai);
+      Object.assign(draft, { name: r.name || '', desc: r.beschreibung || '', tags: r.schlagwoerter || [], cat: r.hauptkategorie || '', sub: r.unterkategorie || '',
+        brand: r.marke || '', model: r.modell || '', serial: r.seriennummer || '', condition: r.zustand || '', value: r.zeitwert_eur ?? '' });
+      aiInfo = `✨ Vorschlag von ${({ anthropic: 'Claude', gemini: 'Gemini', openai: 'OpenAI' })[S.meta.ai.provider]}${r.sicherheit != null ? ' · Sicherheit ' + Math.round(r.sicherheit * 100) + ' %' : ''}`;
+      const od = await AI.onDevice(ph.img).catch(() => ({ codes: [] }));
+      applyCodes(draft, od.codes);
+    } else throw new Error('nocloud');
+  } catch (e) {
+    const od = await AI.onDevice(ph.img);
+    applyCodes(draft, od.codes);
+    if (od.tags.length) { draft.name = draft.name || cap(od.tags[0]); draft.tags = od.tags; }
+    aiInfo = (e.message !== 'nocloud' ? `Cloud-KI fehlgeschlagen (${esc(e.message)}). ` : '') +
+      (od.err ? esc(od.err) + '. Bitte Daten manuell ergänzen.' : `On-Device-Erkennung (englisch, grob${od.conf ? ', ' + Math.round(od.conf * 100) + ' %' : ''}). Für deutsche Namen, Beschreibung und Kategorie Cloud-KI unter „Mehr“ koppeln.`);
+    if (od.err || e.message !== 'nocloud') aiInfo = '<span data-err></span>' + aiInfo;
+  }
+  if (draft.cat && !S.meta.categories[draft.cat]) draft.cat = '';
+  const sug = await locP; if (sug && !draft.location) { draft.location = sug.id; aiInfo += `<br>📍 Standort ${esc(sug.why)}.`; }
+  sh.close(true);
+  itemForm(draft, aiInfo);
+}
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+function applyCodes(draft, codes) {
+  for (const c of codes || []) {
+    if (/^ean|upc/.test(c.format)) draft.ean = c.value;
+    else if (/LOC:/.test(c.value)) { const m = c.value.match(/LOC:([\w-]+)/); if (locById(m[1])) draft.location = m[1]; }
+    else if (!draft.serial && c.format !== 'qr_code') draft.serial = c.value;
+  }
+}
+
+function itemForm(it, aiInfo = '') {
+  const isNew = !S.items.includes(it);
+  const photos = it._photos || [];
+  const cats = S.meta.categories;
+  const sh = sheet(isNew ? 'Neuer Gegenstand' : 'Bearbeiten', `
+    ${aiInfo ? `<div class="ai-box ${aiInfo.includes('data-err') ? 'err' : ''}">${aiInfo}</div>` : ''}
+    <div class="photos" id="ph">${(isNew ? photos.map(p => p.thumb) : []).map(t => `<img src="${t}">`).join('')}${isNew ? '<button class="add" id="addPh">+ Foto<br>(Typenschild, Bon)</button>' : ''}</div>
+    <label>Name</label><input type="text" id="fName" value="${esc(it.name)}">
+    <label>Beschreibung</label><textarea id="fDesc">${esc(it.desc)}</textarea>
+    <label>Schlagwörter (Komma-getrennt)</label><input type="text" id="fTags" value="${esc((it.tags || []).join(', '))}">
+    <div class="row"><div><label>Hauptkategorie</label><select id="fCat2"><option value="">– wählen –</option>${Object.keys(cats).map(c => `<option ${c === it.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+      <div><label>Unterkategorie</label><input type="text" id="fSub" list="subList" value="${esc(it.sub)}"><datalist id="subList"></datalist></div></div>
+    <label>Standort</label><div class="row"><select id="fLoc2">${locOptions(it.location)}</select><button class="btn sec" style="flex:none" id="scanLoc" title="Kiste/Raum scannen">⌗</button></div>
+    <details ${isNew ? '' : 'open'}><summary style="margin-top:12px;color:var(--muted)">Weitere Angaben</summary>
+      <div class="row"><div><label>Marke</label><input type="text" id="fBrand" value="${esc(it.brand)}"></div><div><label>Modell</label><input type="text" id="fModel" value="${esc(it.model)}"></div></div>
+      <div class="row"><div><label>Seriennummer</label><input type="text" id="fSerial" value="${esc(it.serial)}"></div><div><label>EAN</label><input type="text" id="fEan" value="${esc(it.ean)}"></div></div>
+      <div class="row"><div><label>Menge</label><input type="number" id="fQty" value="${esc(it.qty || 1)}" min="0"></div><div><label>Zustand</label><select id="fCond">${['', 'neu', 'gut', 'gebraucht', 'defekt'].map(c => `<option ${c === it.condition ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
+      <div class="row"><div><label>Kaufdatum</label><input type="date" id="fBuy" value="${esc(it.buyDate)}"></div><div><label>Kaufpreis €</label><input type="number" id="fPrice" step="0.01" value="${esc(it.price)}"></div></div>
+      <div class="row"><div><label>Zeitwert €</label><input type="number" id="fValue" step="0.01" value="${esc(it.value)}"></div><div><label>Abweichender Besitzer</label><select id="fOwner2">${personOptions(it.owner, '– wie Standort –')}</select></div></div>
+      <label>Notizen</label><textarea id="fNotes">${esc(it.notes)}</textarea>
+    </details>
+    <div class="btns"><button class="btn" id="save">Speichern</button>${isNew ? '<button class="btn sec" id="saveNext">Speichern & nächstes Foto</button>' : ''}</div>`);
+  const fillSubs = () => { $('#subList', sh.el).innerHTML = (cats[$('#fCat2', sh.el).value] || []).map(s => `<option value="${esc(s)}">`).join(''); };
+  fillSubs(); $('#fCat2', sh.el).onchange = fillSubs;
+  $('#scanLoc', sh.el).onclick = async () => { const c = await scanQR(); const m = c?.match(/LOC:([\w-]+)/); if (m && locById(m[1])) $('#fLoc2', sh.el).value = m[1]; else if (c) toast('Kein Standort-Code'); };
+  const addBtn = $('#addPh', sh.el);
+  if (addBtn) addBtn.onclick = async () => { const f = await pickFile(true); if (!f) return; const p = await processPhoto(f); photos.push(p); addBtn.insertAdjacentHTML('beforebegin', `<img src="${p.thumb}">`);
+    try { const od = await AI.onDevice(p.img); const before = $('#fSerial', sh.el).value; const tmp = { serial: before }; applyCodes(tmp, od.codes); if (tmp.serial) $('#fSerial', sh.el).value = tmp.serial; if (tmp.ean) $('#fEan', sh.el).value = tmp.ean; } catch (e) {} };
+  const doSave = async () => {
+    const v = id => $(id, sh.el).value.trim();
+    if (!v('#fName')) { toast('Bitte einen Namen eingeben'); return false; }
+    const oldLoc = it.location;
+    Object.assign(it, { name: v('#fName'), desc: v('#fDesc'), tags: v('#fTags').split(',').map(s => s.trim()).filter(Boolean), cat: v('#fCat2'), sub: v('#fSub'), location: v('#fLoc2'),
+      brand: v('#fBrand'), model: v('#fModel'), serial: v('#fSerial'), ean: v('#fEan'), qty: Number(v('#fQty') || 1), condition: v('#fCond'), buyDate: v('#fBuy'),
+      price: v('#fPrice'), value: v('#fValue'), owner: v('#fOwner2'), notes: v('#fNotes') });
+    if (it.cat && it.sub && !cats[it.cat].includes(it.sub)) { cats[it.cat].push(it.sub); saveMeta(); }
+    if (!isNew && oldLoc !== it.location && !(await checkSharingMove(oldLoc, it.location))) return false;
+    if (isNew) {
+      it.shortId = nextShortId(); it.createdAt = Date.now(); it.photos = [];
+      for (const p of photos) { const pid = uid(); await DB.put('photos', { id: pid, data: p.full }); it.photos.push(pid); }
+      it.thumb = photos[0]?.thumb || ''; delete it._photos; hist(it, 'erfasst', 'erfasst' + (it.location ? ' in ' + locPath(it.location) : ''));
+    } else if (oldLoc !== it.location) hist(it, 'verschoben', `verschoben: ${locPath(oldLoc) || '–'} → ${locPath(it.location) || '–'}`);
+    else hist(it, 'bearbeitet', 'bearbeitet');
+    if (it.location) { S.meta.sessionLocation = { id: it.location, at: Date.now() }; saveMeta(); }
+    await saveItem(it); return true;
+  };
+  $('#save', sh.el).onclick = async () => { if (await doSave()) { sh.close(true); toast('Gespeichert'); render(); if (!isNew) openItem(it); } };
+  const sn = $('#saveNext', sh.el); if (sn) sn.onclick = async () => { if (await doSave()) { sh.close(true); render(); capture(); } };
+}
+async function checkSharingMove(from, to) {
+  const a = locSharing(from), b = locSharing(to);
+  const key = s => s.mode + ':' + (s.members || []).map(m => m.person).sort().join(',');
+  if (key(a) === key(b)) return true;
+  return confirmBox(`Freigabe ändert sich: vorher „${sharingLabel(from)}“, danach „${sharingLabel(to)}“. Trotzdem verschieben?`, 'Verschieben');
+}
+
+// ---------- Detail ----------
+async function openItem(it) {
+  if (!it) return;
+  const photos = await Promise.all((it.photos || []).map(id => DB.get('photos', id)));
+  const loanP = personById(it.loan?.person);
+  const sh = sheet(it.name, `
+    <div class="photos">${photos.filter(Boolean).map(p => `<img src="${p.data}">`).join('') || itemThumb(it)}</div>
+    <p>${statusBadge(it)} <span class="hint">${esc(it.shortId || '')}</span></p>
+    ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}
+    <div>${(it.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <dl class="kv" style="margin-top:12px">
+      <dt>Kategorie</dt><dd>${esc([it.cat, it.sub].filter(Boolean).join(' › ') || '–')}</dd>
+      <dt>Standort</dt><dd>${esc(locPath(it.location) || '–')}</dd>
+      <dt>Freigabe</dt><dd>${esc(it.owner ? 'gehört ' + (personById(it.owner)?.name || '?') : sharingLabel(it.location))}</dd>
+      <dt>Besitzer</dt><dd>${esc(itemOwners(it).join(', '))}</dd>
+      ${it.brand || it.model ? `<dt>Marke/Modell</dt><dd>${esc([it.brand, it.model].filter(Boolean).join(' '))}</dd>` : ''}
+      ${it.serial ? `<dt>Seriennr.</dt><dd>${esc(it.serial)}</dd>` : ''}${it.ean ? `<dt>EAN</dt><dd>${esc(it.ean)}</dd>` : ''}
+      ${it.qty > 1 ? `<dt>Menge</dt><dd>${it.qty}</dd>` : ''}${it.condition ? `<dt>Zustand</dt><dd>${esc(it.condition)}</dd>` : ''}
+      ${it.price ? `<dt>Kaufpreis</dt><dd>${fmtEUR(it.price)}${it.buyDate ? ' am ' + fmtDate(it.buyDate) : ''}</dd>` : ''}${it.value ? `<dt>Zeitwert</dt><dd>${fmtEUR(it.value)}</dd>` : ''}
+      ${it.status === 'verliehen' ? `<dt>Verliehen an</dt><dd>${esc(loanP?.name || '?')} seit ${fmtDate(it.loan.since)}${it.loan.due ? ', zurück bis ' + fmtDate(it.loan.due) : ''}${it.loan.confirmed ? ' ✔ bestätigt' : ''}</dd>` : ''}
+      ${it.status === 'geliehen' ? `<dt>Geliehen von</dt><dd>${esc(it.borrowedFrom?.name)}${it.borrowedFrom?.due ? ', zurück bis ' + fmtDate(it.borrowedFrom.due) : ''}</dd>` : ''}
+      ${it.status === 'verkauft' ? `<dt>Verkauft</dt><dd>${fmtEUR(it.sale?.price)} an ${esc(personById(it.sale?.buyer)?.name || it.sale?.buyerName || '–')}, ${fmtDate(it.sale?.date)}</dd>` : ''}
+      ${it.notes ? `<dt>Notizen</dt><dd>${esc(it.notes)}</dd>` : ''}
+    </dl>
+    <div class="btns" id="acts"></div>
+    <div class="section-title"><h3>Erinnerungen</h3><button class="btn sec small" id="addRem">+ Erinnerung</button></div>
+    <div id="rems">${(it.reminders || []).length ? it.reminders.map(r => `<div class="card" style="padding:8px 10px">${esc(r.subject)} · <b class="${r.date < todayISO() ? 'overdue' : ''}">${fmtDate(r.date)}</b>${r.repeat ? ` · alle ${r.repeat} Mon.` : ''}</div>`).join('') : '<p class="hint">Keine. Z. B. Prüfung, Wartung, Garantie endet.</p>'}</div>
+    <h3>Verlauf</h3><div class="hist">${(it.history || []).slice().reverse().map(h => `<div>${new Date(h.at).toLocaleDateString('de-DE')} – ${esc(h.text)}</div>`).join('')}</div>`);
+  const acts = $('#acts', sh.el);
+  const A = (label, fn, cls = 'sec') => { const b = document.createElement('button'); b.className = 'btn small ' + cls; b.textContent = label; b.onclick = () => { sh.close(true); fn(); }; acts.appendChild(b); };
+  if (it.status === 'geloescht') { A('Wiederherstellen', () => restoreItem(it), ''); A('Endgültig löschen', () => finalDelete(it), 'danger'); }
+  else if (it.status === 'geliehen') { A('Zurückgegeben', () => returnBorrowed(it), ''); A('Bearbeiten', () => itemForm(it)); }
+  else {
+    if (it.status === 'verliehen') { A('Zurück erhalten', () => returnItem(it), ''); A('Erinnerung senden', () => sendLoanReminder(it)); A('Übergabe erneut teilen', () => shareHandover(it, 'loan')); }
+    else if (!['verkauft', 'weg'].includes(it.status)) { A('Verleihen', () => lendItem(it), ''); A('Verschieben', () => moveItem(it)); A('Verkaufen', () => sellItem(it)); }
+    A('Bearbeiten', () => itemForm(it)); A('QR-Etikett', () => printLabels([it]));
+    if (it.status !== 'reparatur' && it.status === 'verfuegbar') A('In Reparatur', async () => { it.status = 'reparatur'; hist(it, 'status', 'in Reparatur'); await saveItem(it); render(); });
+    if (it.status === 'reparatur') A('Repariert', async () => { it.status = 'verfuegbar'; hist(it, 'status', 'zurück aus Reparatur'); await saveItem(it); render(); });
+    A('Verschenkt/entsorgt', async () => { if (await confirmBox('Als verschenkt/entsorgt markieren?')) { it.status = 'weg'; hist(it, 'weg', 'verschenkt/entsorgt'); await saveItem(it); render(); } });
+    A('Löschen', () => softDelete(it), 'danger');
+  }
+  $('#addRem', sh.el).onclick = () => { sh.close(true); reminderForm(it); };
+}
+
+// ---------- Aktionen ----------
+async function softDelete(it) {
+  if (!(await confirmBox(`„${it.name}“ in den Papierkorb legen? 30 Tage wiederherstellbar.`, 'In den Papierkorb', true))) return;
+  it.prevStatus = it.status; it.status = 'geloescht'; it.deletedAt = Date.now(); hist(it, 'geloescht', 'in den Papierkorb'); await saveItem(it); render(); toast('Im Papierkorb');
+}
+async function restoreItem(it) { it.status = it.prevStatus || 'verfuegbar'; delete it.deletedAt; hist(it, 'wiederhergestellt', 'wiederhergestellt'); await saveItem(it); render(); toast('Wiederhergestellt'); }
+async function finalDelete(it) { if (await confirmBox(`„${it.name}“ endgültig löschen? Das kann nicht rückgängig gemacht werden.`, 'Endgültig löschen', true)) { await hardDelete(it); render(); } }
+
+function moveItem(it) {
+  const sh = sheet('Verschieben', `<p>${esc(it.name)}<br><span class="hint">Aktuell: ${esc(locPath(it.location) || '–')}</span></p>
+    <label>Neuer Standort</label><div class="row"><select id="mLoc">${locOptions(it.location)}</select><button class="btn sec" style="flex:none" id="mScan">⌗</button></div>
+    <div class="btns"><button class="btn" id="mOk">Verschieben</button></div>`);
+  $('#mScan', sh.el).onclick = async () => { const c = await scanQR(); const m = c?.match(/LOC:([\w-]+)/); if (m && locById(m[1])) $('#mLoc', sh.el).value = m[1]; };
+  $('#mOk', sh.el).onclick = async () => {
+    const to = $('#mLoc', sh.el).value; if (to === it.location) return sh.close(true);
+    if (!(await checkSharingMove(it.location, to))) return;
+    hist(it, 'verschoben', `verschoben: ${locPath(it.location) || '–'} → ${locPath(to) || '–'}`); it.location = to; await saveItem(it);
+    S.meta.sessionLocation = { id: to, at: Date.now() }; saveMeta(); sh.close(true); render(); toast('Verschoben');
+  };
+}
+
+async function pickOrCreatePerson(sel) {
+  // Kontakt aus Telefonbuch (Contact Picker API, Chrome Android) oder frei anlegen
+  if ('contacts' in navigator && 'select' in navigator.contacts) {
+    try {
+      const [c] = await navigator.contacts.select(['name', 'tel', 'email'], { multiple: false });
+      if (c) { const p = { id: uid(), name: c.name?.[0] || 'Kontakt', tel: (c.tel?.[0] || '').replace(/\s/g, ''), email: c.email?.[0] || '', fromContacts: true }; await savePerson(p); return p; }
+      return null;
+    } catch (e) {}
+  }
+  return personForm();
+}
+function personForm(p = null) {
+  return new Promise(res => {
+    const isNew = !p; p = p || { id: uid(), name: '', tel: '', email: '', note: '' };
+    const sh = sheet(isNew ? 'Neue Person' : 'Person bearbeiten', `<label>Name</label><input type="text" id="pN" value="${esc(p.name)}">
+      <label>Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)</label><input type="text" id="pT" inputmode="tel" value="${esc(p.tel)}">
+      <label>E-Mail</label><input type="text" id="pE" inputmode="email" value="${esc(p.email)}"><label>Notiz</label><input type="text" id="pNo" value="${esc(p.note)}">
+      <div class="btns"><button class="btn" id="pOk">Speichern</button></div>`, () => res(null));
+    $('#pOk', sh.el).onclick = async () => { p.name = $('#pN', sh.el).value.trim(); if (!p.name) return toast('Name fehlt'); p.tel = $('#pT', sh.el).value.replace(/\s/g, ''); p.email = $('#pE', sh.el).value.trim(); p.note = $('#pNo', sh.el).value.trim(); await savePerson(p); sh.close(true); res(p); };
+  });
+}
+
+function lendItem(it) {
+  const due = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+  const sh = sheet('Verleihen', `<p><b>${esc(it.name)}</b></p>
+    <label>An</label><div class="row"><select id="lP">${personOptions('')}</select><button class="btn sec" style="flex:none" id="lNew">+ Person</button></div>
+    <label>Rückgabe bis</label><input type="date" id="lDue" value="${due}">
+    <label>Notiz / Bedingungen</label><input type="text" id="lNote" placeholder="z. B. mit Koffer und 2 Akkus">
+    <label><input type="checkbox" id="lPhoto"> Übergabefoto (Zustand) aufnehmen</label>
+    <div class="btns"><button class="btn" id="lOk">Verleihen & teilen</button></div>
+    <p class="hint">Danach wählst du: Link für die Inventar-App, Kalendertermin (.ics) für Empfänger ohne App, oder QR-Code zum Scannen.</p>`);
+  $('#lNew', sh.el).onclick = async () => { const p = await pickOrCreatePerson(); if (p) { $('#lP', sh.el).innerHTML = personOptions(p.id); } };
+  $('#lOk', sh.el).onclick = async () => {
+    const person = $('#lP', sh.el).value; if (!person) return toast('Bitte Person wählen');
+    if ($('#lPhoto', sh.el).checked) { const f = await pickFile(true); if (f) { const p = await processPhoto(f); const pid = uid(); await DB.put('photos', { id: pid, data: p.full }); (it.photos ||= []).push(pid); } }
+    it.loan = { id: uid(), person, since: todayISO(), due: $('#lDue', sh.el).value, note: $('#lNote', sh.el).value.trim(), prevLocation: it.location };
+    it.status = 'verliehen'; hist(it, 'verliehen', `verliehen an ${personById(person).name}${it.loan.due ? ' bis ' + fmtDate(it.loan.due) : ''}`);
+    await saveItem(it); sh.close(true); render(); shareHandover(it, 'loan');
+  };
+}
+async function returnItem(it) {
+  const sh = sheet('Zurück erhalten', `<p>${esc(it.name)} von ${esc(personById(it.loan?.person)?.name || '?')}</p>
+    <label>Zurück an Standort</label><select id="rLoc">${locOptions(it.loan?.prevLocation || it.location)}</select>
+    <label><input type="checkbox" id="rPhoto"> Rückgabefoto aufnehmen</label><div class="btns"><button class="btn" id="rOk">Bestätigen</button></div>`);
+  $('#rOk', sh.el).onclick = async () => {
+    if ($('#rPhoto', sh.el).checked) { const f = await pickFile(true); if (f) { const p = await processPhoto(f); const pid = uid(); await DB.put('photos', { id: pid, data: p.full }); it.photos.push(pid); } }
+    hist(it, 'zurueck', `zurück von ${personById(it.loan?.person)?.name || '?'}`); (it.loans ||= []).push({ ...it.loan, returned: todayISO() });
+    it.location = $('#rLoc', sh.el).value; it.status = 'verfuegbar'; delete it.loan; await saveItem(it); sh.close(true); render(); toast('Zurückgebucht');
+  };
+}
+function sellItem(it) {
+  const sh = sheet('Verkaufen', `<p><b>${esc(it.name)}</b></p>
+    <div class="row"><div><label>Preis €</label><input type="number" step="0.01" id="sP" value="${esc(it.value || '')}"></div><div><label>Kanal</label><select id="sC"><option>privat</option><option>Kleinanzeigen</option><option>eBay</option><option>Flohmarkt</option><option>sonstiges</option></select></div></div>
+    <label>Käufer</label><div class="row"><select id="sB">${personOptions('', '– unbekannt / später –')}</select><button class="btn sec" style="flex:none" id="sNew">+ Person</button></div>
+    <div class="btns"><button class="btn sec" id="sAd">✨ Anzeigentext erstellen</button><button class="btn sec" id="sMark">Nur als „zum Verkauf“ markieren</button></div>
+    <textarea id="sText" style="margin-top:8px;display:none"></textarea>
+    <div class="btns"><button class="btn" id="sOk">Verkauft</button><button class="btn sec" id="sOkShare">Verkauft & Daten an Käufer übergeben</button></div>`);
+  $('#sNew', sh.el).onclick = async () => { const p = await pickOrCreatePerson(); if (p) $('#sB', sh.el).innerHTML = personOptions(p.id, '– unbekannt / später –'); };
+  $('#sAd', sh.el).onclick = async () => {
+    const ta = $('#sText', sh.el); ta.style.display = 'block';
+    const base = `${it.name}\n${it.desc || ''}\n${[it.brand, it.model].filter(Boolean).join(' ')}${it.condition ? '\nZustand: ' + it.condition : ''}`;
+    if (!AI.hasCloud) { ta.value = `${it.name} zu verkaufen\n\n${it.desc || ''}\n${it.condition ? 'Zustand: ' + it.condition + '\n' : ''}Preis: ${fmtEUR($('#sP', sh.el).value) || 'VB'}\nPrivatverkauf, keine Garantie oder Rücknahme.`; toast('Vorlage ohne KI – Cloud-KI unter „Mehr“ koppeln'); return; }
+    ta.value = 'Wird erstellt …';
+    try { ta.value = await AI.text(`Schreibe einen kurzen, ehrlichen deutschen Kleinanzeigen-Text (Titel + 4-6 Zeilen + Preisvorschlag in Euro basierend auf üblichen Gebrauchtpreisen) für:\n${base}\nAngegebener Preis: ${$('#sP', sh.el).value || 'keiner'}. Ohne Markdown.`); }
+    catch (e) { ta.value = 'Fehler: ' + e.message; }
+  };
+  $('#sMark', sh.el).onclick = async () => { it.status = 'verkauf'; hist(it, 'status', 'zum Verkauf angeboten'); await saveItem(it); sh.close(true); render(); };
+  const done = async share => {
+    it.sale = { price: $('#sP', sh.el).value, buyer: $('#sB', sh.el).value, channel: $('#sC', sh.el).value, date: todayISO() };
+    it.status = 'verkauft'; hist(it, 'verkauft', `verkauft${it.sale.price ? ' für ' + fmtEUR(it.sale.price) : ''}${it.sale.buyer ? ' an ' + personById(it.sale.buyer).name : ''} (${it.sale.channel})`);
+    await saveItem(it); sh.close(true); render(); if (share) shareHandover(it, 'sale');
+  };
+  $('#sOk', sh.el).onclick = () => done(false); $('#sOkShare', sh.el).onclick = () => done(true);
+}
+
+// ---------- Übergabe (App-zu-App, WhatsApp, ICS) ----------
+function appBase() { return location.href.split('#')[0]; }
+function handoverPayload(it, type, withThumb) {
+  const p = { v: 1, t: type, hid: type === 'loan' ? it.loan.id : uid(), from: S.meta.me, n: it.name, d: it.desc, g: it.tags, c: it.cat, s: it.sub, b: it.brand, m: it.model, sn: it.serial };
+  if (type === 'loan') { p.due = it.loan.due; p.note = it.loan.note; }
+  if (type === 'sale') { p.ean = it.ean; p.bd = it.buyDate; p.pr = it.sale?.price; }
+  if (withThumb && it.thumb && it.thumb.length < 14000) p.th = it.thumb;
+  Object.keys(p).forEach(k => (p[k] === '' || p[k] == null || (Array.isArray(p[k]) && !p[k].length)) && delete p[k]);
+  return p;
+}
+function makeICS({ uidStr, title, date, desc, url }) {
+  const d = date.replace(/-/g, ''); const next = new Date(date + 'T12:00:00'); next.setDate(next.getDate() + 1); const d2 = next.toISOString().slice(0, 10).replace(/-/g, '');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const escI = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Inventar-Prototyp//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', `UID:${uidStr}@inventar`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`, `SUMMARY:${escI(title)}`, `DESCRIPTION:${escI(desc)}`, url ? `URL:${url}` : '', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escI(title)}`, 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']
+    .filter(Boolean).join('\r\n');
+}
+function download(name, content, type) {
+  const blob = content instanceof Blob ? content : new Blob([content], { type });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+async function shareFiles(files, text, title) {
+  if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, text, title }); return true; } catch (e) { if (e.name === 'AbortError') return true; } }
+  for (const f of files) download(f.name, f); return false;
+}
+function waLink(tel, text) { const n = (tel || '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '49'); return `https://wa.me/${n}?text=${encodeURIComponent(text)}`; }
+async function shareHandover(it, type) {
+  if (S.meta.me === 'Ich') { const n = await askText('Dein Name', 'Wie heißt du? (erscheint beim Empfänger)'); if (n) { S.meta.me = n; saveMeta(); } }
+  const person = personById(type === 'loan' ? it.loan.person : it.sale?.buyer);
+  const link = appBase() + '#h=' + b64u.enc(JSON.stringify(handoverPayload(it, type, true)));
+  const qrText = 'H1:' + b64u.enc(JSON.stringify(handoverPayload(it, type, false)));
+  const msg = type === 'loan'
+    ? `Hallo${person ? ' ' + person.name.split(' ')[0] : ''}, ich leihe dir „${it.name}“${it.loan.due ? ' bis ' + fmtDate(it.loan.due) : ''}.${it.loan.note ? ' (' + it.loan.note + ')' : ''}`
+    : `Hallo${person ? ' ' + person.name.split(' ')[0] : ''}, hier die Daten zu „${it.name}“ für dein Inventar.`;
+  const sh = sheet(type === 'loan' ? 'Leihe teilen' : 'Daten an Käufer übergeben', `
+    <p class="hint">Hat ${esc(person?.name || 'die Person')} die Inventar-App? Dann den Link senden – die App übernimmt alles. Sonst den Kalendertermin.</p>
+    <div class="btns" style="flex-direction:column">
+      <button class="btn" id="hWa">💬 WhatsApp: Text + App-Link</button>
+      ${type === 'loan' ? '<button class="btn sec" id="hIcs">📅 Kalendertermin (.ics) teilen – ohne App</button>' : ''}
+      <button class="btn sec" id="hShare">↗ Über andere App teilen (Signal, SMS, Mail …)</button>
+      <button class="btn sec" id="hQr">▦ QR-Code zeigen (persönliche Übergabe)</button>
+      <button class="btn sec" id="hCopy">Link kopieren</button>
+    </div><div id="hOut" style="text-align:center;margin-top:12px"></div>`);
+  const fullText = `${msg}\n\nIn deine Inventar-App übernehmen:\n${link}`;
+  $('#hWa', sh.el).onclick = () => window.open(waLink(person?.tel, fullText), '_blank');
+  $('#hShare', sh.el).onclick = async () => { if (navigator.share) { try { await navigator.share({ title: it.name, text: fullText }); } catch (e) {} } else { await navigator.clipboard?.writeText(fullText); toast('Text kopiert'); } };
+  $('#hCopy', sh.el).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link kopiert'); } catch (e) { $('#hOut', sh.el).innerHTML = `<textarea readonly>${esc(link)}</textarea>`; } };
+  $('#hQr', sh.el).onclick = () => { $('#hOut', sh.el).innerHTML = `<div class="qr">${qrSvg(qrText)}</div><p class="hint">Mit der Inventar-App scannen (Suche → ⌗).</p>`; };
+  const ib = $('#hIcs', sh.el);
+  if (ib) ib.onclick = async () => {
+    if (!it.loan.due) return toast('Kein Rückgabedatum gesetzt');
+    const ics = makeICS({ uidStr: it.loan.id, title: `Rückgabe: ${it.name} an ${S.meta.me}`, date: it.loan.due, desc: `${msg}\nGeliehen am ${fmtDate(it.loan.since)}.${it.loan.note ? '\n' + it.loan.note : ''}` });
+    const file = new File([ics], `Rueckgabe-${it.name.replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 30)}.ics`, { type: 'text/calendar' });
+    const shared = await shareFiles([file], msg + ' – Termin zur Rückgabe im Anhang.', 'Rückgabe ' + it.name);
+    if (!shared) { toast('.ics gespeichert – in WhatsApp als Datei anhängen'); }
+  };
+}
+function receiveHandover(code) {
+  let p; try { p = JSON.parse(b64u.dec(code)); } catch (e) { return toast('Übergabe-Code ungültig'); }
+  if (S.items.some(i => i.handoverId === p.hid)) { toast('Diese Übergabe ist schon angenommen'); return; }
+  const isLoan = p.t === 'loan';
+  const sh = sheet(isLoan ? 'Leihgabe annehmen' : 'Gegenstand übernehmen', `
+    ${p.th ? `<img src="${p.th}" class="thumb" style="width:96px;height:96px">` : ''}
+    <p><b>${esc(p.n)}</b>${isLoan ? ` von <b>${esc(p.from)}</b>${p.due ? ', zurück bis ' + fmtDate(p.due) : ''}` : ` von ${esc(p.from)}`}</p>
+    ${p.d ? `<p class="hint">${esc(p.d)}</p>` : ''}${p.note ? `<p>Hinweis: ${esc(p.note)}</p>` : ''}
+    ${isLoan ? '' : `<label>Standort</label><select id="hLoc">${locOptions('')}</select>`}
+    <div class="btns"><button class="btn" id="hAcc">${isLoan ? 'Annehmen' : 'In mein Inventar übernehmen'}</button><button class="btn sec" id="hNo">Ablehnen</button></div>
+    ${isLoan ? '<p class="hint">Die Leihgabe erscheint unter „Geliehen“, nicht in deinem eigenen Bestand.</p>' : ''}`);
+  $('#hNo', sh.el).onclick = () => sh.close(true);
+  $('#hAcc', sh.el).onclick = async () => {
+    const it = { id: uid(), shortId: nextShortId(), name: p.n, desc: p.d || '', tags: p.g || [], cat: S.meta.categories[p.c] ? p.c : '', sub: p.s || '', brand: p.b || '', model: p.m || '', serial: p.sn || '', ean: p.ean || '',
+      thumb: p.th || '', photos: [], reminders: [], history: [], handoverId: p.hid, createdAt: Date.now() };
+    if (isLoan) {
+      it.status = 'geliehen'; it.borrowedFrom = { name: p.from, due: p.due, hid: p.hid }; hist(it, 'geliehen', `geliehen von ${p.from}`);
+      if (p.due) it.reminders.push({ id: uid(), subject: `Rückgabe an ${p.from}`, date: p.due });
+    } else { it.status = 'verfuegbar'; it.location = $('#hLoc', sh.el).value; it.price = p.pr || ''; it.buyDate = todayISO(); hist(it, 'erfasst', `gekauft von ${p.from}`); }
+    await saveItem(it); sh.close(true); S.view = 'inventar'; S.filter.status = isLoan ? 'geliehen' : 'aktiv'; render();
+    if (isLoan) offerConfirm(it); else toast('Übernommen');
+  };
+}
+function offerConfirm(it) {
+  const link = appBase() + '#r=' + b64u.enc(JSON.stringify({ hid: it.borrowedFrom.hid, a: 'ok', by: S.meta.me }));
+  const sh = sheet('Bestätigung senden?', `<p>Soll ${esc(it.borrowedFrom.name)} sehen, dass du „${esc(it.name)}“ erhalten hast?</p>
+    <div class="btns"><button class="btn" id="cWa">💬 Per WhatsApp bestätigen</button><button class="btn sec" id="cNo">Später</button></div>`);
+  $('#cWa', sh.el).onclick = () => { window.open(waLink('', `Habe „${it.name}“ erhalten, danke! ${link}`), '_blank'); sh.close(true); };
+  $('#cNo', sh.el).onclick = () => sh.close(true);
+}
+function returnBorrowed(it) {
+  const link = appBase() + '#r=' + b64u.enc(JSON.stringify({ hid: it.borrowedFrom.hid, a: 'back', by: S.meta.me }));
+  const sh = sheet('Zurückgegeben', `<p>„${esc(it.name)}“ an ${esc(it.borrowedFrom.name)} zurückgegeben?</p>
+    <div class="btns"><button class="btn" id="bWa">💬 Rückgabe per WhatsApp melden</button><button class="btn sec" id="bOnly">Nur bei mir austragen</button></div>`);
+  const finish = async () => { it.status = 'weg'; hist(it, 'zurueck', `zurückgegeben an ${it.borrowedFrom.name}`); it.reminders = []; await saveItem(it); sh.close(true); render(); };
+  $('#bWa', sh.el).onclick = async () => { window.open(waLink('', `Ich habe „${it.name}“ zurückgegeben – danke! ${link}`), '_blank'); await finish(); };
+  $('#bOnly', sh.el).onclick = finish;
+}
+async function receiveReturn(code) {
+  let p; try { p = JSON.parse(b64u.dec(code)); } catch (e) { return toast('Code ungültig'); }
+  const it = S.items.find(i => i.loan?.id === p.hid);
+  if (!it) return toast('Zugehörige Leihe nicht gefunden');
+  if (p.a === 'ok') { it.loan.confirmed = true; hist(it, 'bestaetigt', `${p.by} hat den Empfang bestätigt`); await saveItem(it); toast(`${p.by} hat den Empfang bestätigt`); render(); return; }
+  if (await confirmBox(`${p.by} meldet: „${it.name}“ zurückgegeben. Jetzt zurückbuchen?`, 'Zurückbuchen')) returnItem(it);
+}
+function sendLoanReminder(it) {
+  const p = personById(it.loan.person);
+  const txt = `Hallo ${p?.name.split(' ')[0] || ''}, kurze Erinnerung: „${it.name}“ ${it.loan.due && it.loan.due < todayISO() ? 'war bis ' + fmtDate(it.loan.due) + ' ausgeliehen' : 'hätte ich gern bis ' + fmtDate(it.loan.due) + ' zurück'}. Danke!`;
+  window.open(waLink(p?.tel, txt), '_blank');
+  hist(it, 'erinnert', 'Erinnerung gesendet'); saveItem(it);
+}
+
+// ---------- Erinnerungen ----------
+function reminderForm(it, r = null) {
+  const isNew = !r; r = r || { id: uid(), subject: '', date: todayISO(), repeat: '' };
+  const subjects = ['Prüfung', 'Wartung', 'Garantie endet', 'Batterie tauschen', 'Inspektion', 'Kalibrierung', 'Rückgabe'];
+  const sh = sheet(isNew ? 'Neue Erinnerung' : 'Erinnerung', `<p>${esc(it.name)}</p>
+    <label>Betreff</label><input type="text" id="rS" list="rSl" value="${esc(r.subject)}" placeholder="frei wählbar"><datalist id="rSl">${subjects.map(s => `<option value="${s}">`).join('')}</datalist>
+    <div class="row"><div><label>Datum</label><input type="date" id="rD" value="${r.date}"></div><div><label>Wiederholen alle … Monate</label><input type="number" id="rR" min="0" value="${esc(r.repeat)}"></div></div>
+    <label>Notiz</label><input type="text" id="rN" value="${esc(r.note)}">
+    <div class="btns"><button class="btn" id="rOk">Speichern</button>${isNew ? '' : '<button class="btn sec" id="rIcs">📅 In Kalender</button><button class="btn danger" id="rDel">Löschen</button>'}</div>`);
+  $('#rOk', sh.el).onclick = async () => {
+    r.subject = $('#rS', sh.el).value.trim() || 'Erinnerung'; r.date = $('#rD', sh.el).value; r.repeat = $('#rR', sh.el).value; r.note = $('#rN', sh.el).value.trim();
+    if (isNew) (it.reminders ||= []).push(r); hist(it, 'erinnerung', `Erinnerung „${r.subject}“ ${fmtDate(r.date)}`); await saveItem(it); sh.close(true); render();
+  };
+  if (!isNew) {
+    $('#rIcs', sh.el).onclick = () => remIcs(it, r);
+    $('#rDel', sh.el).onclick = async () => { it.reminders = it.reminders.filter(x => x !== r); await saveItem(it); sh.close(true); render(); };
+  }
+}
+async function remIcs(it, r) {
+  const ics = makeICS({ uidStr: r.id, title: `${r.subject}: ${it.name}`, date: r.date, desc: [it.shortId, locPath(it.location), r.note].filter(Boolean).join('\n') });
+  await shareFiles([new File([ics], `${r.subject}-${it.shortId}.ics`.replace(/[^\w.-]+/g, '_'), { type: 'text/calendar' })], `${r.subject}: ${it.name}`, r.subject);
+}
+function renderErinnerungen() {
+  const all = [];
+  for (const it of S.items) if (!['geloescht', 'verkauft', 'weg'].includes(it.status)) for (const r of it.reminders || []) all.push({ it, r });
+  all.sort((a, b) => a.r.date.localeCompare(b.r.date));
+  $('#top').innerHTML = `<h1>Termine & Erinnerungen <span class="sub">${all.filter(x => x.r.date <= todayISO()).length} fällig</span></h1>`;
+  const loans = S.items.filter(i => i.status === 'verliehen' && i.loan?.due).sort((a, b) => a.loan.due.localeCompare(b.loan.due));
+  $('main').innerHTML = `
+    ${loans.length ? `<h3>Rückgaben</h3>${loans.map(it => `<div class="card" data-item="${it.id}"><b>${esc(it.name)}</b> · ${esc(personById(it.loan.person)?.name || '?')}<br><span class="${it.loan.due < todayISO() ? 'overdue' : 'hint'}">zurück bis ${fmtDate(it.loan.due)}</span></div>`).join('')}` : ''}
+    <h3>Erinnerungen</h3>
+    ${all.length ? all.map(({ it, r }, i) => `<div class="card"><div style="display:flex;gap:10px;align-items:center">${itemThumb(it)}<div style="flex:1"><b>${esc(r.subject)}</b> – ${esc(it.name)}<br>
+      <span class="${r.date <= todayISO() ? 'overdue' : 'hint'}">${fmtDate(r.date)}${r.repeat ? ' · alle ' + r.repeat + ' Monate' : ''}</span></div></div>
+      <div class="btns"><button class="btn small" data-done="${i}">Erledigt</button><button class="btn sec small" data-edit="${i}">Bearbeiten</button><button class="btn sec small" data-ics="${i}">📅</button></div></div>`).join('')
+      : '<div class="empty">Keine Erinnerungen. Im Gegenstand unter „+ Erinnerung“ anlegen – Betreff frei wählbar (Prüfung, Wartung, Garantie …).</div>'}`;
+  $$('[data-item]').forEach(el => el.onclick = () => openItem(S.items.find(i => i.id === el.dataset.item)));
+  $$('[data-done]').forEach(b => b.onclick = async () => { const { it, r } = all[b.dataset.done];
+    if (r.repeat > 0) { r.date = addMonths(r.date, r.repeat); hist(it, 'erledigt', `${r.subject} erledigt, nächste ${fmtDate(r.date)}`); }
+    else { it.reminders = it.reminders.filter(x => x !== r); hist(it, 'erledigt', `${r.subject} erledigt`); }
+    await saveItem(it); render(); });
+  $$('[data-edit]').forEach(b => b.onclick = () => { const { it, r } = all[b.dataset.edit]; reminderForm(it, r); });
+  $$('[data-ics]').forEach(b => b.onclick = () => { const { it, r } = all[b.dataset.ics]; remIcs(it, r); });
+}
+
+// ---------- Orte ----------
+function renderOrte() {
+  $('#top').innerHTML = `<h1>Orte & Freigaben <span class="sub">${S.locations.length} Orte</span></h1><div class="btns" style="margin:0"><button class="btn small" id="newLoc">+ Ort</button><button class="btn sec small" id="lblLoc">QR-Etiketten für Orte</button></div>`;
+  $('#newLoc').onclick = () => locForm(null, null);
+  $('#lblLoc').onclick = () => printLabels(S.locations, true);
+  const count = id => S.items.filter(i => locDescendants(id).includes(i.location) && !['geloescht', 'verkauft', 'weg', 'geliehen'].includes(i.status)).length;
+  const walk = (pid, d) => locChildren(pid).map(l => { const sh = locSharing(l.id); const own = l.sharing && l.sharing.mode !== 'erben';
+    return `<div class="node" data-loc="${l.id}" style="padding-left:${8 + d * 18}px">${({ Ort: '🏠', Raum: '🚪', Möbel: '🗄', Kiste: '📦', Fahrzeug: '🚗' })[l.type] || '📍'} ${esc(l.name)}
+      <span class="badge ${sh.mode !== 'persoenlich' ? 'shared' : ''}">${own ? '' : '↳ '}${esc(sharingLabel(l.id).split(' mit ')[0])}</span>${l.gps ? '<span class="badge">GPS</span>' : ''}<span class="cnt">${count(l.id)}</span></div>` + walk(l.id, d + 1); }).join('');
+  $('main').innerHTML = S.locations.length ? `<div class="card tree">${walk(null, 0)}</div><p class="hint">Freigaben werden an Unterorte vererbt (↳). Abweichende Einstellung je Unterort möglich.</p>`
+    : `<div class="empty">Noch keine Orte. Lege z. B. „Wohnung“, „Keller“, „Auto“, „Büro“ an – mit GPS, damit neue Fotos automatisch zugeordnet werden.</div>`;
+  $$('[data-loc]').forEach(el => el.onclick = () => openLocation(locById(el.dataset.loc)));
+}
+function openLocation(l) {
+  const sh = sheet(l.name, `<p class="hint">${esc(locPath(l.id))} · ${esc(l.type)}</p>
+    <dl class="kv"><dt>Freigabe</dt><dd>${esc(sharingLabel(l.id))}${l.sharing?.mode === 'erben' || !l.sharing ? ` <span class="hint">(geerbt${locSharing(l.id).from ? ' von ' + esc(locSharing(l.id).from.name) : ''})</span>` : ''}</dd>
+    ${(locSharing(l.id).members || []).map(m => `<dt>${esc(personById(m.person)?.name || '?')}</dt><dd>${ROLES[m.role]}</dd>`).join('')}
+    <dt>GPS</dt><dd>${l.gps ? `${l.gps.lat.toFixed(5)}, ${l.gps.lng.toFixed(5)} (±${l.gps.radius} m)` : '–'}</dd></dl>
+    <div class="qr" style="text-align:center;margin-top:10px">${qrSvg('LOC:' + l.id, 3)}</div>
+    <div class="btns"><button class="btn" id="oItems">Inhalt anzeigen</button><button class="btn sec" id="oCap">Hier erfassen</button><button class="btn sec" id="oSub">+ Unterort</button><button class="btn sec" id="oEdit">Bearbeiten & Freigabe</button><button class="btn sec" id="oLbl">Etikett drucken</button><button class="btn danger" id="oDel">Löschen</button></div>`);
+  $('#oItems', sh.el).onclick = () => { sh.close(true); S.view = 'inventar'; S.filter.loc = l.id; S.filter.status = 'aktiv'; render(); };
+  $('#oCap', sh.el).onclick = () => { sh.close(true); S.meta.sessionLocation = { id: l.id, at: Date.now() }; saveMeta(); capture({ location: l.id }); };
+  $('#oSub', sh.el).onclick = () => { sh.close(true); locForm(null, l.id); };
+  $('#oEdit', sh.el).onclick = () => { sh.close(true); locForm(l); };
+  $('#oLbl', sh.el).onclick = () => { sh.close(true); printLabels([l], true); };
+  $('#oDel', sh.el).onclick = async () => {
+    if (locChildren(l.id).length || S.items.some(i => i.location === l.id)) return toast('Ort enthält noch Unterorte oder Gegenstände');
+    if (await confirmBox(`Ort „${l.name}“ löschen?`, 'Löschen', true)) { S.locations = S.locations.filter(x => x !== l); await DB.del('locations', l.id); sh.close(true); render(); }
+  };
+}
+function locForm(l, parent) {
+  const isNew = !l; l = l || { id: uid(), name: '', type: parent ? 'Raum' : 'Ort', parent: parent || '', gps: null, wifi: '', sharing: { mode: parent ? 'erben' : 'persoenlich', members: [] } };
+  const members = JSON.parse(JSON.stringify(l.sharing?.members || []));
+  const sh = sheet(isNew ? 'Neuer Ort' : 'Ort bearbeiten', `
+    <label>Name</label><input type="text" id="oN" value="${esc(l.name)}" placeholder="z. B. Keller, Regal 3, Kiste 12, Auto">
+    <div class="row"><div><label>Typ</label><select id="oT">${LOC_TYPES.map(t => `<option ${t === l.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label>Liegt in</label><select id="oP">${locOptions(l.parent, true, '– oberste Ebene –')}</select></div></div>
+    <label>GPS-Position (für automatische Zuordnung)</label>
+    <div class="row"><input type="text" id="oG" readonly value="${l.gps ? l.gps.lat.toFixed(5) + ', ' + l.gps.lng.toFixed(5) : ''}" placeholder="keine"><input type="number" id="oR" style="max-width:110px" value="${l.gps?.radius || 150}" title="Radius m"><button class="btn sec" style="flex:none" id="oHere">📍 Hier</button></div>
+    <h3>Freigabe & Besitzer</h3>
+    <select id="oM"><option value="erben">Vom übergeordneten Ort erben</option><option value="persoenlich">Persönlich (nur ich)</option><option value="geteilt">Geteilt</option><option value="spielwiese">Spielwiese (alle dürfen alles)</option></select>
+    <div id="oMem"></div><button class="btn sec small" id="oAddM" style="margin-top:6px">+ Mitglied</button>
+    <p class="hint">Im Prototyp wird die Freigabe gespeichert und angezeigt; die Synchronisation mit den Geräten der Mitglieder folgt in einer späteren Version.</p>
+    <div class="btns"><button class="btn" id="oOk">Speichern</button></div>`);
+  $('#oM', sh.el).value = l.sharing?.mode || 'persoenlich';
+  if (!$('#oP', sh.el).value) $('#oM option[value=erben]', sh.el).disabled = !l.parent;
+  const drawM = () => {
+    const mode = $('#oM', sh.el).value; const show = mode === 'geteilt' || mode === 'spielwiese';
+    $('#oAddM', sh.el).style.display = show ? '' : 'none';
+    $('#oMem', sh.el).innerHTML = show ? members.map((m, i) => `<div class="row" style="margin-top:6px"><select data-mp="${i}">${personOptions(m.person)}</select>
+      <select data-mr="${i}" style="max-width:140px">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${m.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn sec small" style="flex:none" data-mx="${i}">✕</button></div>`).join('') : '';
+    $$('[data-mp]', sh.el).forEach(s => s.onchange = () => members[s.dataset.mp].person = s.value);
+    $$('[data-mr]', sh.el).forEach(s => s.onchange = () => members[s.dataset.mr].role = s.value);
+    $$('[data-mx]', sh.el).forEach(b => b.onclick = () => { members.splice(b.dataset.mx, 1); drawM(); });
+  };
+  drawM(); $('#oM', sh.el).onchange = drawM;
+  $('#oAddM', sh.el).onclick = async () => { let p = S.persons.length ? null : await pickOrCreatePerson(); members.push({ person: p?.id || '', role: $('#oM', sh.el).value === 'spielwiese' ? 'bearbeiter' : 'besitzer' }); drawM(); };
+  $('#oHere', sh.el).onclick = async () => { $('#oG', sh.el).value = 'wird ermittelt …'; const p = await getPosition(10000);
+    if (!p) { $('#oG', sh.el).value = ''; return toast('Standort nicht verfügbar'); } l._gps = { lat: p.lat, lng: p.lng }; $('#oG', sh.el).value = `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)} (±${Math.round(p.acc)} m)`; };
+  $('#oOk', sh.el).onclick = async () => {
+    l.name = $('#oN', sh.el).value.trim(); if (!l.name) return toast('Name fehlt');
+    const np = $('#oP', sh.el).value; if (np && locDescendants(l.id).includes(np)) return toast('Ort kann nicht in sich selbst liegen');
+    l.type = $('#oT', sh.el).value; l.parent = np;
+    if (l._gps) { l.gps = { ...l._gps, radius: Number($('#oR', sh.el).value) || 150 }; delete l._gps; } else if (l.gps) l.gps.radius = Number($('#oR', sh.el).value) || 150;
+    l.sharing = { mode: $('#oM', sh.el).value === 'erben' && !np ? 'persoenlich' : $('#oM', sh.el).value, members: members.filter(m => m.person) };
+    await saveLoc(l); sh.close(true); render();
+  };
+}
+
+// ---------- Verleih-Übersicht & Personen ----------
+function renderLeihe() {
+  const lent = S.items.filter(i => i.status === 'verliehen');
+  const borrowed = S.items.filter(i => i.status === 'geliehen');
+  $('#top').innerHTML = `<h1>Verleih & Personen <span class="sub">${lent.length} verliehen · ${borrowed.length} geliehen</span></h1>
+    <div class="btns" style="margin:0"><button class="btn small" id="scanH">⌗ Übergabe scannen</button><button class="btn sec small" id="newP">+ Person</button></div>`;
+  $('#scanH').onclick = async () => handleScannedCode(await scanQR());
+  $('#newP').onclick = async () => { await pickOrCreatePerson(); render(); };
+  const row = it => `<div class="item" data-id="${it.id}">${itemThumb(it)}<div class="meta"><div class="name">${esc(it.name)}</div><div class="info">${it.status === 'verliehen' ? 'an ' + esc(personById(it.loan.person)?.name || '?') + (it.loan.due ? ' · bis ' + fmtDate(it.loan.due) : '') : 'von ' + esc(it.borrowedFrom?.name) + (it.borrowedFrom?.due ? ' · bis ' + fmtDate(it.borrowedFrom.due) : '')}</div></div>${statusBadge(it)}</div>`;
+  $('main').innerHTML = `<h3>Verliehen</h3><div class="list">${lent.map(row).join('') || '<p class="hint">Nichts verliehen.</p>'}</div>
+    <h3>Von anderen geliehen</h3><div class="list">${borrowed.map(row).join('') || '<p class="hint">Nichts geliehen.</p>'}</div>
+    <h3>Personen</h3><div class="card tree">${S.persons.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => { const n = lent.filter(i => i.loan.person === p.id).length;
+      return `<div class="node" data-p="${p.id}">👤 ${esc(p.name)}${p.fromContacts ? ' <span class="badge">Kontakt</span>' : ''}<span class="cnt">${n ? n + ' verliehen' : ''}</span></div>`; }).join('') || '<p class="hint" style="padding:8px">Noch keine Personen.</p>'}</div>`;
+  $$('[data-id]').forEach(el => el.onclick = () => openItem(S.items.find(i => i.id === el.dataset.id)));
+  $$('[data-p]').forEach(el => el.onclick = () => openPerson(personById(el.dataset.p)));
+}
+function openPerson(p) {
+  const items = S.items.filter(i => i.loan?.person === p.id || (i.loans || []).some(l => l.person === p.id) || i.sale?.buyer === p.id);
+  const sh = sheet(p.name, `<dl class="kv"><dt>Telefon</dt><dd>${esc(p.tel || '–')}</dd><dt>E-Mail</dt><dd>${esc(p.email || '–')}</dd>${p.note ? `<dt>Notiz</dt><dd>${esc(p.note)}</dd>` : ''}</dl>
+    <h3>Leih- und Verkaufshistorie</h3>${items.map(i => `<div class="card" style="padding:8px">${esc(i.name)} – ${i.loan?.person === p.id ? 'hat es aktuell' : i.sale?.buyer === p.id ? 'gekauft' : 'früher geliehen'}</div>`).join('') || '<p class="hint">Keine.</p>'}
+    <div class="btns"><button class="btn sec" id="pE">Bearbeiten</button><button class="btn danger" id="pD">Löschen</button></div>`);
+  $('#pE', sh.el).onclick = async () => { sh.close(true); await personForm(p); render(); };
+  $('#pD', sh.el).onclick = async () => { if (items.length) return toast('Person hat noch Vorgänge'); if (await confirmBox('Person löschen?', 'Löschen', true)) { S.persons = S.persons.filter(x => x !== p); await DB.del('persons', p.id); sh.close(true); render(); } };
+}
+
+// ---------- Etiketten ----------
+function printLabels(list, isLoc = false) {
+  const pr = $('#print');
+  pr.innerHTML = `<div class="labels">${list.map(x => `<div class="label">${qrSvg((isLoc ? 'LOC:' : 'INV:') + x.id, 3)}<div><b>${esc(x.name)}</b><br>${esc(isLoc ? locPath(x.id) : x.shortId)}</div></div>`).join('')}</div>`;
+  pr.classList.add('on'); setTimeout(() => { window.print(); pr.classList.remove('on'); }, 200);
+}
+
+// ---------- Mehr: Einstellungen, Backup ----------
+function renderMehr() {
+  const ai = S.meta.ai;
+  $('#top').innerHTML = `<h1>Einstellungen & Sicherung</h1>`;
+  $('main').innerHTML = `
+    <div class="card"><label>Mein Name (erscheint bei Übergaben)</label><input type="text" id="me" value="${esc(S.meta.me)}"></div>
+    <div class="card"><h3 style="margin-top:0">KI-Erkennung</h3>
+      <p class="hint">Basis: On-Device (offline nach erstem Laden, Barcodes, grobe englische Begriffe). Optional: eigene Cloud-KI koppeln für deutsche Namen, Beschreibung, Kategorie und Anzeigentexte. Der Schlüssel bleibt auf diesem Gerät.</p>
+      <label>Anbieter</label><select id="aiP"><option value="none">Nur On-Device</option><option value="anthropic">Anthropic (Claude)</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option></select>
+      <label>API-Schlüssel</label><input type="password" id="aiK" value="${esc(ai.key)}" autocomplete="off">
+      <label>Modell (leer = Standard)</label><input type="text" id="aiM" value="${esc(ai.model)}" placeholder="claude-sonnet-5-5 · gemini-2.5-flash · gpt-4o-mini">
+      <div class="btns"><button class="btn sec small" id="aiT">Verbindung testen</button></div></div>
+    <div class="card"><h3 style="margin-top:0">Sicherung</h3>
+      <p class="hint">Letzte Sicherung: ${S.meta.lastBackup ? new Date(S.meta.lastBackup).toLocaleString('de-DE') : 'noch nie'}</p>
+      <div class="btns"><button class="btn" id="bDrive">☁ Jetzt auf Google Drive sichern</button><button class="btn sec" id="bFile">⬇ Sicherungsdatei speichern</button><button class="btn sec" id="bImp">⬆ Sicherung einspielen</button></div>
+      <label><input type="checkbox" id="bAuto" ${S.meta.autoBackup ? 'checked' : ''}> Beim Öffnen automatisch sichern, wenn letzte Sicherung älter als 24 h</label>
+      <label>Google OAuth Client-ID (einmalig, siehe Anleitung)</label><input type="text" id="gCid" value="${esc(S.meta.gClientId)}" placeholder="xxxx.apps.googleusercontent.com">
+      <p class="hint">Die Sicherung landet als Datei „inventar-backup-DATUM.json“ (inkl. Fotos) in deinem Drive im Ordner „Inventar-Backup“. Ohne Client-ID: Sicherungsdatei speichern und über „Teilen → Drive“ ablegen.</p></div>
+    <div class="card"><h3 style="margin-top:0">Export</h3><div class="btns"><button class="btn sec" id="eCsv">CSV (Excel)</button><button class="btn sec" id="eLbl">QR-Etiketten aller Gegenstände</button></div></div>
+    <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
+      <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
+    <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
+      <p class="hint">Prototyp-Version 0.1 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
+  $('#aiP').value = ai.provider;
+  const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
+  ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
+  $('#me').onchange = e => { S.meta.me = e.target.value.trim() || 'Ich'; saveMeta(); };
+  $('#gCid').onchange = e => { S.meta.gClientId = e.target.value.trim(); saveMeta(); };
+  $('#bAuto').onchange = e => { S.meta.autoBackup = e.target.checked; saveMeta(); };
+  $('#aiT').onclick = async () => { saveAi(); const b = $('#aiT'); b.innerHTML = '<span class="spinner"></span>'; try { const t = await AI.text('Antworte nur mit: OK'); toast('Verbindung ok: ' + t.trim().slice(0, 20)); } catch (e) { toast('Fehler: ' + e.message, 5000); } b.textContent = 'Verbindung testen'; };
+  $('#bFile').onclick = async () => { const blob = await backupBlob(); await shareFiles([new File([blob], backupName(), { type: 'application/json' })], 'Inventar-Sicherung', 'Inventar-Sicherung'); S.meta.lastBackup = Date.now(); saveMeta(); };
+  $('#bImp').onclick = importBackup;
+  $('#bDrive').onclick = () => driveBackup(true);
+  $('#eCsv').onclick = exportCsv;
+  $('#eLbl').onclick = () => printLabels(S.items.filter(i => !['geloescht', 'verkauft', 'weg', 'geliehen'].includes(i.status)));
+  $('#cAdd').onclick = async () => { const n = await askText('Neue Hauptkategorie', 'Name'); if (n && !S.meta.categories[n]) { S.meta.categories[n] = []; saveMeta(); render(); } };
+  $('#demo2').onclick = loadDemo;
+  $('#wipe').onclick = async () => { if (await confirmBox('Wirklich ALLE Daten auf diesem Gerät löschen?', 'Alles löschen', true)) { for (const s of ['items', 'locations', 'persons', 'photos']) await DB.clear(s); S.items = []; S.locations = []; S.persons = []; S.meta.counter = 0; saveMeta(); render(); } };
+}
+const backupName = () => `inventar-backup-${todayISO()}.json`;
+async function backupBlob() {
+  const photos = await DB.all('photos');
+  return new Blob([JSON.stringify({ app: 'inventar', version: 1, created: new Date().toISOString(), meta: { ...S.meta, ai: { ...S.meta.ai, key: '' } }, items: S.items, locations: S.locations, persons: S.persons, photos })], { type: 'application/json' });
+}
+async function importBackup() {
+  const f = await pickFile(false, 'application/json,.json'); if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (e) { return toast('Datei ungültig'); }
+  if (d.app !== 'inventar') return toast('Keine Inventar-Sicherung');
+  if (!(await confirmBox(`Sicherung vom ${new Date(d.created).toLocaleString('de-DE')} mit ${d.items.length} Gegenständen einspielen? Aktuelle Daten werden ersetzt.`, 'Einspielen', true))) return;
+  for (const s of ['items', 'locations', 'persons', 'photos']) await DB.clear(s);
+  for (const x of d.items) await DB.put('items', x); for (const x of d.locations) await DB.put('locations', x); for (const x of d.persons) await DB.put('persons', x); for (const x of d.photos) await DB.put('photos', x);
+  const key = S.meta.ai.key; S.meta = Object.assign(S.meta, d.meta); S.meta.ai.key = key; await saveMeta();
+  S.items = d.items; S.locations = d.locations; S.persons = d.persons; render(); toast('Sicherung eingespielt');
+}
+let gToken = null;
+async function driveBackup(interactive) {
+  if (!S.meta.gClientId) { if (interactive) toast('Bitte zuerst Google Client-ID eintragen (siehe Anleitung)', 4000); return; }
+  try {
+    await loadScript('https://accounts.google.com/gsi/client');
+    if (!gToken || gToken.exp < Date.now()) {
+      gToken = await new Promise((res, rej) => {
+        const c = google.accounts.oauth2.initTokenClient({ client_id: S.meta.gClientId, scope: 'https://www.googleapis.com/auth/drive.file',
+          callback: r => r.error ? rej(new Error(r.error)) : res({ t: r.access_token, exp: Date.now() + (r.expires_in - 60) * 1000 }) });
+        c.requestAccessToken({ prompt: interactive ? '' : 'none' });
+      });
+    }
+    const H = { Authorization: 'Bearer ' + gToken.t };
+    // Ordner suchen/anlegen
+    let q = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent("name='Inventar-Backup' and mimeType='application/vnd.google-apps.folder' and trashed=false")}&fields=files(id)`, { headers: H })).json();
+    let folder = q.files?.[0]?.id;
+    if (!folder) folder = (await (await fetch('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Inventar-Backup', mimeType: 'application/vnd.google-apps.folder' }) })).json()).id;
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify({ name: backupName(), parents: [folder] })], { type: 'application/json' }));
+    form.append('file', await backupBlob());
+    const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: H, body: form });
+    if (!r.ok) throw new Error('Upload ' + r.status);
+    // Aufräumen: nur die letzten 10 Sicherungen behalten
+    const old = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${folder}' in parents and trashed=false`)}&orderBy=createdTime desc&fields=files(id)`, { headers: H })).json();
+    for (const f of (old.files || []).slice(10)) await fetch('https://www.googleapis.com/drive/v3/files/' + f.id, { method: 'DELETE', headers: H });
+    S.meta.lastBackup = Date.now(); saveMeta(); toast('Auf Google Drive gesichert'); if (S.view === 'mehr') render();
+  } catch (e) { if (interactive) toast('Drive-Sicherung fehlgeschlagen: ' + e.message, 5000); }
+}
+function exportCsv() {
+  const cols = ['shortId', 'name', 'desc', 'tags', 'cat', 'sub', 'standort', 'status', 'brand', 'model', 'serial', 'ean', 'qty', 'condition', 'buyDate', 'price', 'value', 'verliehen_an', 'rueckgabe', 'notes'];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = S.items.filter(i => i.status !== 'geloescht').map(i => cols.map(c => q(c === 'tags' ? (i.tags || []).join(', ') : c === 'standort' ? locPath(i.location) : c === 'status' ? STATUS[i.status] : c === 'verliehen_an' ? personById(i.loan?.person)?.name : c === 'rueckgabe' ? i.loan?.due : i[c])).join(';'));
+  download(`inventar-${todayISO()}.csv`, '\ufeff' + [cols.join(';'), ...rows].join('\r\n'), 'text/csv');
+}
+
+// ---------- Demo ----------
+async function loadDemo() {
+  const P = n => ({ id: uid(), name: n, tel: '', email: '' });
+  const partner = P('Anna (Partnerin)'), tom = P('Tom Becker'), kollege = P('Markus (Kollege)');
+  for (const p of [partner, tom, kollege]) await savePerson(p);
+  const L = (name, type, parent, sharing) => ({ id: uid(), name, type, parent: parent?.id || '', sharing: sharing || { mode: 'erben', members: [] } });
+  const wohnung = L('Wohnung', 'Ort', null, { mode: 'geteilt', members: [{ person: partner.id, role: 'besitzer' }] });
+  const keller = L('Keller', 'Raum', wohnung), regal = L('Regal 3', 'Möbel', keller), kiste = L('Kiste 12 – Elektro', 'Kiste', regal);
+  const boden = L('Dachboden', 'Raum', wohnung, { mode: 'spielwiese', members: [{ person: partner.id, role: 'bearbeiter' }] });
+  const auto = L('Auto', 'Fahrzeug', null, { mode: 'persoenlich', members: [] });
+  const buero = L('Büro (Firma)', 'Ort', null, { mode: 'geteilt', members: [{ person: kollege.id, role: 'besitzer' }] });
+  for (const l of [wohnung, keller, regal, kiste, boden, auto, buero]) await saveLoc(l);
+  const svgThumb = (emo, bg) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><text x="50" y="66" font-size="52" text-anchor="middle">${emo}</text></svg>`);
+  const due = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+  const I = (o) => Object.assign({ id: uid(), shortId: nextShortId(), status: 'verfuegbar', tags: [], photos: [], reminders: [], history: [{ at: Date.now(), type: 'erfasst', text: 'Beispieldaten' }], createdAt: Date.now() }, o);
+  const items = [
+    I({ name: 'Akku-Bohrschrauber Makita DDF485', desc: '18-V-Bohrschrauber mit zwei Akkus und Ladegerät im Koffer.', tags: ['Bohrschrauber', 'Makita', '18V', 'Akku', 'LXT'], cat: 'Werkzeug', sub: 'Elektrowerkzeug', location: regal.id, brand: 'Makita', model: 'DDF485', price: 189, value: 110, thumb: svgThumb('🔧', '#dfe9e5'),
+      status: 'verliehen', loan: { id: uid(), person: tom.id, since: due(-20), due: due(-2), prevLocation: regal.id } }),
+    I({ name: 'Multimeter Fluke 117', desc: 'True-RMS-Multimeter für Elektroinstallation.', tags: ['Multimeter', 'Fluke', 'Messgerät'], cat: 'Werkzeug', sub: 'Messgeräte', location: buero.id, brand: 'Fluke', model: '117', value: 180, thumb: svgThumb('📟', '#e7eef8'),
+      reminders: [{ id: uid(), subject: 'Prüfung', date: due(10), repeat: 12 }] }),
+    I({ name: 'WAGO-Klemmen 221 Sortiment', desc: 'Verbindungsklemmen 2-, 3- und 5-polig.', tags: ['WAGO', 'Klemmen', 'Installation'], cat: 'Elektro-/Installationsmaterial', sub: 'Klemmen & Verbinder', location: kiste.id, qty: 120, thumb: svgThumb('🔌', '#f4ede0') }),
+    I({ name: 'Weihnachtsdeko Lichterketten', desc: 'Drei LED-Lichterketten für außen.', tags: ['Weihnachten', 'LED', 'Lichterkette'], cat: 'Deko & Saison', sub: 'Weihnachten', location: boden.id, thumb: svgThumb('🎄', '#e3efe2') }),
+    I({ name: 'Starthilfekabel', desc: 'Starthilfekabel 25 mm², 3,5 m.', tags: ['Auto', 'Starthilfe'], cat: 'Fahrzeug', sub: 'Zubehör', location: auto.id, thumb: svgThumb('🚗', '#ece6f5') }),
+    I({ name: 'Zelt Vaude 3 Personen', desc: 'Kuppelzelt, kaum benutzt.', tags: ['Zelt', 'Camping', 'Vaude'], cat: 'Camping & Reise', sub: 'Zelt & Schlafen', location: keller.id, value: 90, status: 'verkauf', thumb: svgThumb('⛺', '#e9f1f6') }),
+    I({ name: 'Rauchmelder Flur', desc: 'Rauchwarnmelder mit 10-Jahres-Batterie.', tags: ['Rauchmelder', 'Sicherheit'], cat: 'Haushalt', sub: 'Beleuchtung', location: wohnung.id, thumb: svgThumb('🚨', '#f7e7e4'),
+      reminders: [{ id: uid(), subject: 'Funktionstest', date: due(-1), repeat: 12 }] }),
+  ];
+  for (const it of items) await saveItem(it);
+  render(); toast('Beispieldaten geladen');
+}
+
+// ---------- Start ----------
+async function init() {
+  document.body.innerHTML = `<header class="top" id="top"></header><main></main><button class="fab" id="fab" aria-label="Foto aufnehmen">📷</button><nav class="bottom"></nav><div id="print"></div>`;
+  await load();
+  let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  if (framed) document.body.insertAdjacentHTML('afterbegin', `<div style="background:var(--warn-bg);color:var(--warn);font-size:13px;padding:8px 14px">Vorschau: Fotos über die Dateiauswahl gehen. Live-Scan, GPS, Downloads, WhatsApp und KI funktionieren nur in der installierten Version.</div>`);
+  $('#fab').onclick = () => capture(S.filter.loc && S.view === 'inventar' ? { location: S.filter.loc } : {});
+  render();
+  const h = location.hash; let m;
+  if ((m = h.match(/^#h=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveHandover(m[1]); }
+  else if ((m = h.match(/^#r=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveReturn(m[1]); }
+  if (S.meta.autoBackup && S.meta.gClientId && (!S.meta.lastBackup || Date.now() - S.meta.lastBackup > 864e5) && S.items.length) setTimeout(() => driveBackup(false), 3000);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.addEventListener('hashchange', () => { const m = location.hash.match(/^#([hr])=([\w-]+)/); if (m) { history.replaceState(null, '', location.pathname); (m[1] === 'h' ? receiveHandover : receiveReturn)(m[2]); } });
+init().catch(e => { document.body.innerHTML = `<p style="padding:20px">Start fehlgeschlagen: ${esc(e.message)}</p>`; });
+</script>
+</body></html>
