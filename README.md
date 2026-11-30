@@ -1,4 +1,6 @@
-# SmolInv – Inventar-App (Prototyp 0.1)
+# SmolInv – Inventar-App (Prototyp)
+
+<img src="icon-192.png" width="96" alt="SmolInv-Symbol: Pixel-Goblin auf Schatzkiste">
 
 Foto rein, KI schlägt Name, Beschreibung, Schlagwörter, Kategorie und Standort vor. Verleihen per WhatsApp/QR/Kalendertermin, Verkaufen, Erinnerungen, Freigaben je Standort, Google-Drive-Sicherung.
 

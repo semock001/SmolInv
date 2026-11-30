@@ -94,3 +94,4 @@ h3{font-size:15px;margin:16px 0 6px}
 .label{border:1px dashed #999;padding:3mm;display:flex;gap:3mm;align-items:center;font-size:10pt;break-inside:avoid}
 .label svg{width:26mm;height:26mm;flex:none}
 a{color:var(--accent)}
+.brand img{width:28px;height:28px;image-rendering:pixelated;border-radius:6px}

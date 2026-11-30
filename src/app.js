@@ -445,7 +445,7 @@ function statusBadge(it) {
 function renderInventar() {
   const f = S.filter; const items = filteredItems();
   const total = items.reduce((s, i) => s + Number(i.value || i.price || 0), 0);
-  $('#top').innerHTML = `<h1>Inventar <span class="sub">${items.length} Einträge${total ? ' · ' + fmtEUR(total) : ''}</span></h1>
+  $('#top').innerHTML = `<h1 class="brand"><img src="favicon-64.png" alt="">SmolInv <span class="sub">${items.length} Einträge${total ? ' · ' + fmtEUR(total) : ''}</span></h1>
     <div class="search"><input type="search" id="q" placeholder="Suchen: Name, Schlagwort, Ort, Seriennr. …" value="${esc(f.q)}">
       <button class="btn sec" id="scan" title="Code scannen">⌗</button><button class="btn sec" id="flt" title="Filter">⚙${(f.cat || f.loc || f.owner || f.sort !== 'neu') ? '•' : ''}</button><button class="btn sec" id="lay" title="Ansicht">${S.layout === 'list' ? '▦' : '☰'}</button></div>
     <div class="chips" id="stChips">${[['aktiv', 'Bestand'], ['verliehen', 'Verliehen'], ['verkauf', 'Zum Verkauf'], ['reparatur', 'Reparatur'], ['geliehen', 'Geliehen'], ['verkauft', 'Verkauft'], ['alle', 'Alle'], ['geloescht', 'Papierkorb']]
@@ -689,7 +689,7 @@ function lendItem(it) {
     <label>Notiz / Bedingungen</label><input type="text" id="lNote" placeholder="z. B. mit Koffer und 2 Akkus">
     <label><input type="checkbox" id="lPhoto"> Übergabefoto (Zustand) aufnehmen</label>
     <div class="btns"><button class="btn" id="lOk">Verleihen & teilen</button></div>
-    <p class="hint">Danach wählst du: Link für die Inventar-App, Kalendertermin (.ics) für Empfänger ohne App, oder QR-Code zum Scannen.</p>`);
+    <p class="hint">Danach wählst du: Link für SmolInv, Kalendertermin (.ics) für Empfänger ohne App, oder QR-Code zum Scannen.</p>`);
   $('#lNew', sh.el).onclick = async () => { const p = await pickOrCreatePerson(); if (p) { $('#lP', sh.el).innerHTML = personOptions(p.id); } };
   $('#lOk', sh.el).onclick = async () => {
     const person = $('#lP', sh.el).value; if (!person) return toast('Bitte Person wählen');
@@ -749,7 +749,7 @@ function makeICS({ uidStr, title, date, desc, url }) {
   const d = date.replace(/-/g, ''); const next = new Date(date + 'T12:00:00'); next.setDate(next.getDate() + 1); const d2 = next.toISOString().slice(0, 10).replace(/-/g, '');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const escI = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Inventar-Prototyp//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', `UID:${uidStr}@inventar`, `DTSTAMP:${stamp}`,
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SmolInv//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', `UID:${uidStr}@inventar`, `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`, `SUMMARY:${escI(title)}`, `DESCRIPTION:${escI(desc)}`, url ? `URL:${url}` : '', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escI(title)}`, 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']
     .filter(Boolean).join('\r\n');
 }
@@ -772,7 +772,7 @@ async function shareHandover(it, type) {
     ? `${greet(person)}, ich leihe dir „${it.name}“${it.loan.due ? ' bis ' + fmtDate(it.loan.due) : ''}.${it.loan.note ? ' (' + it.loan.note + ')' : ''}`
     : `${greet(person)}, hier die Daten zu „${it.name}“ für dein Inventar.`;
   const sh = sheet(type === 'loan' ? 'Leihe teilen' : 'Daten an Käufer übergeben', `
-    <p class="hint">Hat ${esc(person?.name || 'die Person')} die Inventar-App? Dann den Link senden – die App übernimmt alles. Sonst den Kalendertermin.</p>
+    <p class="hint">Hat ${esc(person?.name || 'die Person')} SmolInv? Dann den Link senden – die App übernimmt alles. Sonst den Kalendertermin.</p>
     <div class="btns" style="flex-direction:column">
       <button class="btn" id="hWa">💬 WhatsApp: Text + App-Link</button>
       ${type === 'loan' ? '<button class="btn sec" id="hIcs">📅 Kalendertermin (.ics) teilen – ohne App</button>' : ''}
@@ -780,11 +780,11 @@ async function shareHandover(it, type) {
       <button class="btn sec" id="hQr">▦ QR-Code zeigen (persönliche Übergabe)</button>
       <button class="btn sec" id="hCopy">Link kopieren</button>
     </div><div id="hOut" style="text-align:center;margin-top:12px"></div>`);
-  const fullText = `${msg}\n\nIn deine Inventar-App übernehmen:\n${link}`;
+  const fullText = `${msg}\n\nIn SmolInv übernehmen:\n${link}`;
   $('#hWa', sh.el).onclick = () => window.open(waLink(person?.tel, fullText), '_blank');
   $('#hShare', sh.el).onclick = async () => { if (navigator.share) { try { await navigator.share({ title: it.name, text: fullText }); } catch (e) {} } else { await navigator.clipboard?.writeText(fullText); toast('Text kopiert'); } };
   $('#hCopy', sh.el).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link kopiert'); } catch (e) { $('#hOut', sh.el).innerHTML = `<textarea readonly>${esc(link)}</textarea>`; } };
-  $('#hQr', sh.el).onclick = () => { $('#hOut', sh.el).innerHTML = `<div class="qr">${qrSvg(qrText)}</div><p class="hint">Mit der Inventar-App scannen (Suche → ⌗).</p>`; };
+  $('#hQr', sh.el).onclick = () => { $('#hOut', sh.el).innerHTML = `<div class="qr">${qrSvg(qrText)}</div><p class="hint">Mit SmolInv scannen (Suche → ⌗).</p>`; };
   const ib = $('#hIcs', sh.el);
   if (ib) ib.onclick = async () => {
     if (!it.loan.due) return toast('Kein Rückgabedatum gesetzt');
@@ -1015,7 +1015,7 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
-      <p class="hint">Prototyp-Version 0.4 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
+      <p class="hint">SmolInv · Prototyp-Version 0.5 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
   $('#aiP').value = ai.provider;
   const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
   ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
