@@ -194,7 +194,7 @@ const AI = {
   async onDevice(img) {
     const out = { tags: [], codes: [] };
     // Barcodes / QR direkt im Gerät (Chrome Android)
-    try { if ('BarcodeDetector' in window) { const bd = new BarcodeDetector(); const r = await bd.detect(img); out.codes = r.map(x => ({ format: x.format, value: x.rawValue })); } } catch (e) {}
+    out.codes = await detectCodes(img);
     // Bildklassifizierung on-device (TensorFlow.js MobileNet, einmalig geladen, danach offline im Cache)
     try {
       if (!this.mobilenet) {
@@ -203,8 +203,8 @@ const AI = {
         this.mobilenet = await window.mobilenet.load({ version: 2, alpha: 1.0 });
       }
       const preds = await this.mobilenet.classify(img, 5);
-      out.tags = preds.filter(p => p.probability > 0.05).flatMap(p => p.className.split(',').map(s => s.trim())).slice(0, 6);
-      out.conf = preds[0]?.probability;
+      out.guess = preds[0]?.className.split(',')[0].trim(); out.conf = preds[0]?.probability;
+      out.tags = preds.filter(p => p.probability > 0.15).flatMap(p => p.className.split(',').map(s => s.trim())).slice(0, 6);
     } catch (e) { out.err = 'On-Device-Modell nicht verfügbar (' + (e.message || e) + ')'; }
     return out;
   },
@@ -258,6 +258,65 @@ ${cats}`;
   },
   get hasCloud() { return S.meta.ai.provider !== 'none' && !!S.meta.ai.key; },
 };
+// ---------- Barcodes ----------
+const ZX_FORMATS = ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'CODE_128', 'CODE_39', 'ITF', 'QR_CODE', 'DATA_MATRIX'];
+const zxName = f => ({ EAN_13: 'ean_13', EAN_8: 'ean_8', UPC_A: 'upc_a', UPC_E: 'upc_e', CODE_128: 'code_128', CODE_39: 'code_39', ITF: 'itf', QR_CODE: 'qr_code', DATA_MATRIX: 'data_matrix' })[f] || String(f).toLowerCase();
+let zxReader = null;
+async function zxing() {
+  if (zxReader) return zxReader;
+  await loadScript('zxing.min.js');
+  const Z = window.ZXing, hints = new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, ZX_FORMATS.map(f => Z.BarcodeFormat[f]));
+  hints.set(Z.DecodeHintType.TRY_HARDER, true);
+  zxReader = new Z.MultiFormatReader(); zxReader.setHints(hints); return zxReader;
+}
+function zxDecodeCanvas(c) {
+  const Z = window.ZXing, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, lum = new Uint8ClampedArray(c.width * c.height);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) lum[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+  try { const r = zxReader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(lum, c.width, c.height)))); return { format: zxName(Z.BarcodeFormat[r.getBarcodeFormat()]), value: r.getText() }; }
+  catch (e) { return null; } finally { zxReader.reset(); }
+}
+function drawTo(src, max, rot = 0, crop = null) {
+  const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height;
+  const [cx, cy, cw, ch] = crop ? [sw * crop[0], sh * crop[1], sw * crop[2], sh * crop[3]] : [0, 0, sw, sh];
+  const k = Math.min(1, max / Math.max(cw, ch)), w = Math.round(cw * k), h = Math.round(ch * k);
+  const c = document.createElement('canvas'); c.width = rot ? h : w; c.height = rot ? w : h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (rot) { g.translate(c.width / 2, c.height / 2); g.rotate(rot * Math.PI / 180); g.translate(-w / 2, -h / 2); }
+  g.drawImage(src, cx, cy, cw, ch, 0, 0, w, h); return c;
+}
+async function detectCodes(src, quick = false) {
+  // 1. Chrome-eigene Erkennung (schnell, wenn auf dem Gerät aktiv)
+  try {
+    if ('BarcodeDetector' in window) {
+      const fm = await BarcodeDetector.getSupportedFormats?.() || [];
+      if (fm.length) { const r = await new BarcodeDetector().detect(src); if (r.length) return r.map(x => ({ format: x.format, value: x.rawValue, via: 'chrome' })); }
+    }
+  } catch (e) {}
+  // 2. ZXing: verschiedene Größen, Drehungen und Ausschnitte
+  try {
+    await zxing();
+    const tries = quick ? [[1000, 0]] : [[1600, 0], [1000, 0], [1600, 90], [2200, 0, [0, .25, 1, .5]], [2200, 0, [0, .5, 1, .5]], [2200, 0, [0, 0, 1, .5]], [1000, 90], [700, 0],
+      [2000, 0, [0, 0, .6, .6]], [2000, 0, [.4, 0, .6, .6]], [2000, 0, [0, .4, .6, .6]], [2000, 0, [.4, .4, .6, .6]], [2000, 0, [.2, .2, .6, .6]]];
+    for (const [max, rot, crop] of tries) {
+      const r = zxDecodeCanvas(drawTo(src, max, rot, crop)); if (r) return [{ ...r, via: 'zxing' }];
+      await new Promise(r => setTimeout(r, 0));
+    }
+  } catch (e) { console.warn('ZXing', e); }
+  return [];
+}
+// Produktdaten zur EAN aus den offenen Datenbanken (Open Food/Products/Beauty Facts)
+async function lookupEan(ean) {
+  for (const host of ['world.openfoodfacts.org', 'world.openproductsfacts.org', 'world.openbeautyfacts.org']) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+      const r = await fetch(`https://${host}/api/v2/product/${encodeURIComponent(ean)}.json?fields=product_name,product_name_de,brands,generic_name_de,generic_name,quantity,categories_tags`, { signal: ctl.signal });
+      clearTimeout(t); if (!r.ok) continue; const j = await r.json();
+      if (j.status === 1 && j.product) { const p = j.product; const name = p.product_name_de || p.product_name; if (name || p.brands) return { name, brand: (p.brands || '').split(',')[0].trim(), desc: p.generic_name_de || p.generic_name || '', qty: p.quantity || '', source: host.split('.')[1] }; }
+    } catch (e) {}
+  }
+  return null;
+}
 function loadScript(src) { return new Promise((res, rej) => { if ($(`script[src="${src}"]`)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Laden fehlgeschlagen')); document.head.appendChild(s); }); }
 
 // ---------- QR ----------
@@ -274,15 +333,13 @@ async function scanQR() {
     const finish = v => { if (done) return; stop(); sh.close(true); resolve(v); };
     $('[data-photo]', sh.el).onclick = async () => {
       const f = await pickFile(true); if (!f) return; const img = await fileToImage(f);
-      try { const r = await new BarcodeDetector().detect(img); if (r[0]) return finish(r[0].rawValue); } catch (e) {}
+      const r = await detectCodes(img); if (r[0]) return finish(r[0].value);
       toast('Kein Code erkannt');
     };
-    if (!('BarcodeDetector' in window)) { $('.hint', sh.el).textContent = 'Live-Scan wird von diesem Browser nicht unterstützt (Chrome auf Android nutzen).'; return; }
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
       video.srcObject = stream; await video.play();
-      const bd = new BarcodeDetector();
-      const tick = async () => { if (done) return; try { const r = await bd.detect(video); if (r[0]) return finish(r[0].rawValue); } catch (e) {} timer = setTimeout(tick, 250); };
+      const tick = async () => { if (done) return; if (video.videoWidth) { const r = await detectCodes(video, true); if (r[0]) return finish(r[0].value); } timer = setTimeout(tick, 300); };
       tick();
     } catch (e) { $('.hint', sh.el).textContent = 'Kamera nicht verfügbar: ' + e.message; }
   });
@@ -430,26 +487,37 @@ async function capture(prefill = {}) {
       Object.assign(draft, { name: r.name || '', desc: r.beschreibung || '', tags: r.schlagwoerter || [], cat: r.hauptkategorie || '', sub: r.unterkategorie || '',
         brand: r.marke || '', model: r.modell || '', serial: r.seriennummer || '', condition: r.zustand || '', value: r.zeitwert_eur ?? '' });
       aiInfo = `✨ Vorschlag von ${({ anthropic: 'Claude', gemini: 'Gemini', openai: 'OpenAI' })[S.meta.ai.provider]}${r.sicherheit != null ? ' · Sicherheit ' + Math.round(r.sicherheit * 100) + ' %' : ''}`;
-      const od = await AI.onDevice(ph.img).catch(() => ({ codes: [] }));
-      applyCodes(draft, od.codes);
+      const codes = await detectCodes(ph.img).catch(() => []);
+      applyCodes(draft, codes); aiInfo += codeInfo(codes);
     } else throw new Error('nocloud');
   } catch (e) {
     const od = await AI.onDevice(ph.img);
     applyCodes(draft, od.codes);
-    if (od.tags.length) { draft.name = draft.name || cap(od.tags[0]); draft.tags = od.tags; }
+    if (od.tags.length) { draft.name = cap(od.tags[0]); draft.tags = od.tags; }
     aiInfo = (e.message !== 'nocloud' ? `Cloud-KI fehlgeschlagen (${esc(e.message)}). ` : '') +
-      (od.err ? esc(od.err) + '. Bitte Daten manuell ergänzen.' : `On-Device-Erkennung (englisch, grob${od.conf ? ', ' + Math.round(od.conf * 100) + ' %' : ''}). Für deutsche Namen, Beschreibung und Kategorie Cloud-KI unter „Mehr“ koppeln.`);
-    if (od.err || e.message !== 'nocloud') aiInfo = '<span data-err></span>' + aiInfo;
+      (od.err ? esc(od.err) + '.' : od.tags.length ? `Bilderkennung (englisch, grob, ${Math.round(od.conf * 100)} %).` : `Bilderkennung unsicher${od.guess ? ` (Vermutung „${esc(od.guess)}“, ${Math.round(od.conf * 100)} %)` : ''}.`);
+    if (e.message !== 'nocloud') aiInfo = '<span data-err></span>' + aiInfo;
+    aiInfo += codeInfo(od.codes);
+    if (draft.ean) {
+      const pr = await lookupEan(draft.ean);
+      if (pr) { draft.name = [pr.brand, pr.name].filter(Boolean).join(' ') + (pr.qty ? ' (' + pr.qty + ')' : ''); draft.brand = pr.brand; if (pr.desc) draft.desc = pr.desc; draft.tags = [...new Set([pr.brand, ...draft.tags].filter(Boolean))]; aiInfo += `<br>📦 Produkt gefunden (Open ${({ openfoodfacts: 'Food', openproductsfacts: 'Products', openbeautyfacts: 'Beauty' })[pr.source]} Facts).`; }
+      else aiInfo += '<br>EAN nicht in den offenen Produktdatenbanken.';
+    }
+    if (!draft.name) aiInfo += '<br>Bitte Namen eintragen – oder Cloud-KI unter „Mehr“ koppeln.';
   }
   if (draft.cat && !S.meta.categories[draft.cat]) draft.cat = '';
   const sug = await locP; if (sug && !draft.location) { draft.location = sug.id; aiInfo += `<br>📍 Standort ${esc(sug.why)}.`; }
   sh.close(true);
   itemForm(draft, aiInfo);
 }
+function codeInfo(codes) {
+  if (!codes?.length) return '<br>Kein Barcode erkannt.';
+  return '<br>▦ ' + codes.map(c => `${/^(ean|upc)/.test(c.format) ? 'EAN' : c.format === 'qr_code' ? 'QR' : 'Code'} ${esc(c.value)}`).join(', ') + ' erkannt.';
+}
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 function applyCodes(draft, codes) {
   for (const c of codes || []) {
-    if (/^ean|upc/.test(c.format)) draft.ean = c.value;
+    if (/^(ean|upc)/.test(c.format)) draft.ean = c.value;
     else if (/LOC:/.test(c.value)) { const m = c.value.match(/LOC:([\w-]+)/); if (locById(m[1])) draft.location = m[1]; }
     else if (!draft.serial && c.format !== 'qr_code') draft.serial = c.value;
   }
@@ -468,7 +536,7 @@ function itemForm(it, aiInfo = '') {
     <div class="row"><div><label>Hauptkategorie</label><select id="fCat2"><option value="">– wählen –</option>${Object.keys(cats).map(c => `<option ${c === it.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
       <div><label>Unterkategorie</label><input type="text" id="fSub" list="subList" value="${esc(it.sub)}"><datalist id="subList"></datalist></div></div>
     <label>Standort</label><div class="row"><select id="fLoc2">${locOptions(it.location)}</select><button class="btn sec" style="flex:none" id="scanLoc" title="Kiste/Raum scannen">⌗</button></div>
-    <details ${isNew ? '' : 'open'}><summary style="margin-top:12px;color:var(--muted)">Weitere Angaben</summary>
+    <details ${!isNew || it.ean || it.serial || it.brand ? 'open' : ''}><summary style="margin-top:12px;color:var(--muted)">Weitere Angaben</summary>
       <div class="row"><div><label>Marke</label><input type="text" id="fBrand" value="${esc(it.brand)}"></div><div><label>Modell</label><input type="text" id="fModel" value="${esc(it.model)}"></div></div>
       <div class="row"><div><label>Seriennummer</label><input type="text" id="fSerial" value="${esc(it.serial)}"></div><div><label>EAN</label><input type="text" id="fEan" value="${esc(it.ean)}"></div></div>
       <div class="row"><div><label>Menge</label><input type="number" id="fQty" value="${esc(it.qty || 1)}" min="0"></div><div><label>Zustand</label><select id="fCond">${['', 'neu', 'gut', 'gebraucht', 'defekt'].map(c => `<option ${c === it.condition ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
@@ -482,7 +550,8 @@ function itemForm(it, aiInfo = '') {
   $('#scanLoc', sh.el).onclick = async () => { const c = await scanQR(); const m = c?.match(/LOC:([\w-]+)/); if (m && locById(m[1])) $('#fLoc2', sh.el).value = m[1]; else if (c) toast('Kein Standort-Code'); };
   const addBtn = $('#addPh', sh.el);
   if (addBtn) addBtn.onclick = async () => { const f = await pickFile(true); if (!f) return; const p = await processPhoto(f); photos.push(p); addBtn.insertAdjacentHTML('beforebegin', `<img src="${p.thumb}">`);
-    try { const od = await AI.onDevice(p.img); const before = $('#fSerial', sh.el).value; const tmp = { serial: before }; applyCodes(tmp, od.codes); if (tmp.serial) $('#fSerial', sh.el).value = tmp.serial; if (tmp.ean) $('#fEan', sh.el).value = tmp.ean; } catch (e) {} };
+    try { const codes = await detectCodes(p.img); const tmp = { serial: $('#fSerial', sh.el).value }; applyCodes(tmp, codes); if (tmp.serial) $('#fSerial', sh.el).value = tmp.serial; if (tmp.ean) $('#fEan', sh.el).value = tmp.ean;
+      if (codes.length) { $('details', sh.el).open = true; toast('Erkannt: ' + codes.map(c => c.value).join(', ')); } else toast('Kein Barcode erkannt'); } catch (e) {} };
   const doSave = async () => {
     const v = id => $(id, sh.el).value.trim();
     if (!v('#fName')) { toast('Bitte einen Namen eingeben'); return false; }
@@ -932,7 +1001,7 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
-      <p class="hint">Prototyp-Version 0.2 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
+      <p class="hint">Prototyp-Version 0.3 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
   $('#aiP').value = ai.provider;
   const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
   ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
