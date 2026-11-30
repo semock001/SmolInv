@@ -1,7 +1,15 @@
-// Offline-Cache: App-Hülle + einmal geladene KI-Modelle
-const C='inventar-v1';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon.svg'])).catch(()=>{}));self.skipWaiting();});
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{const u=e.request.url;if(e.request.method!=='GET')return;
- if(/googleapis|anthropic|openai|accounts\.google/.test(u))return;
- e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{if(res.ok&&(u.startsWith(self.location.origin)||/jsdelivr|tfhub|kaggle|storage\.googleapis/.test(u))){const cl=res.clone();caches.open(C).then(c=>c.put(e.request,cl));}return res;}).catch(()=>caches.match('index.html'))));});
+// Offline-Cache. App-Dateien: zuerst Netz (Updates kommen sofort an), offline aus dem Cache.
+// KI-Modelle vom CDN: zuerst Cache (groß, ändern sich nicht).
+const C = 'inventar-v2';
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.svg'])).catch(() => {})); self.skipWaiting(); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = e.request.url; if (e.request.method !== 'GET') return;
+  if (/googleapis\.com\/(drive|upload)|anthropic|openai|generativelanguage|accounts\.google/.test(u)) return;
+  const put = res => { if (res.ok) { const cl = res.clone(); caches.open(C).then(c => c.put(e.request, cl)); } return res; };
+  if (u.startsWith(self.location.origin)) {
+    e.respondWith(fetch(e.request).then(put).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+  } else if (/jsdelivr|tfhub|kaggle|storage\.googleapis/.test(u)) {
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(put)));
+  }
+});

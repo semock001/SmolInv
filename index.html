@@ -2418,6 +2418,26 @@ function toast(msg, ms = 2600) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), ms);
 }
+const bytesToB64u = u8 => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const b64uToBytes = s => { const b = atob(s.replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pack(obj) {
+  const json = JSON.stringify(obj);
+  try { const buf = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer(); return 'z' + bytesToB64u(new Uint8Array(buf)); }
+  catch (e) { return b64u.enc(json); }
+}
+async function unpack(code) {
+  if (code[0] === 'z') return JSON.parse(await new Response(new Blob([b64uToBytes(code.slice(1))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+  return JSON.parse(b64u.dec(code));
+}
+// Vorname für die Anrede: „Köppel, Florian“ → Florian, „Herr Dr. Florian Köppel“ → Florian
+function firstName(name) {
+  if (!name) return '';
+  let n = name.includes(',') ? name.split(',')[1] : name;
+  const w = n.trim().split(/\s+/).filter(x => !/^(herr|frau|hr\.?|fr\.?|dr\.?|prof\.?|dipl\.?.*|ing\.?)$/i.test(x));
+  return w[0] || '';
+}
+const greet = p => 'Hallo' + (firstName(p?.name) ? ' ' + firstName(p.name) : '');
+const shortHid = id => String(id).replace(/-/g, '').slice(0, 10);
 const b64u = { enc: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
                dec: s => decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))) };
 
@@ -3033,11 +3053,12 @@ function sellItem(it) {
 
 // ---------- Übergabe (App-zu-App, WhatsApp, ICS) ----------
 function appBase() { return location.href.split('#')[0]; }
-function handoverPayload(it, type, withThumb) {
-  const p = { v: 1, t: type, hid: type === 'loan' ? it.loan.id : uid(), from: S.meta.me, n: it.name, d: it.desc, g: it.tags, c: it.cat, s: it.sub, b: it.brand, m: it.model, sn: it.serial };
+function handoverPayload(it, type) {
+  const cut = (x, n) => x && x.length > n ? x.slice(0, n - 1) + '…' : x;
+  const p = { v: 2, t: type === 'loan' ? 'l' : 's', h: shortHid(type === 'loan' ? it.loan.id : uid()), f: S.meta.me, n: it.name, c: it.cat, s: it.sub, b: it.brand, m: it.model, sn: it.serial };
+  if (type === 'sale') { p.d = cut(it.desc, 400); p.g = it.tags; }
   if (type === 'loan') { p.due = it.loan.due; p.note = it.loan.note; }
   if (type === 'sale') { p.ean = it.ean; p.bd = it.buyDate; p.pr = it.sale?.price; }
-  if (withThumb && it.thumb && it.thumb.length < 14000) p.th = it.thumb;
   Object.keys(p).forEach(k => (p[k] === '' || p[k] == null || (Array.isArray(p[k]) && !p[k].length)) && delete p[k]);
   return p;
 }
@@ -3061,11 +3082,12 @@ function waLink(tel, text) { const n = (tel || '').replace(/[^\d+]/g, '').replac
 async function shareHandover(it, type) {
   if (S.meta.me === 'Ich') { const n = await askText('Dein Name', 'Wie heißt du? (erscheint beim Empfänger)'); if (n) { S.meta.me = n; saveMeta(); } }
   const person = personById(type === 'loan' ? it.loan.person : it.sale?.buyer);
-  const link = appBase() + '#h=' + b64u.enc(JSON.stringify(handoverPayload(it, type, true)));
-  const qrText = 'H1:' + b64u.enc(JSON.stringify(handoverPayload(it, type, false)));
+  const code = await pack(handoverPayload(it, type));
+  const link = appBase() + '#h=' + code;
+  const qrText = 'H1:' + code;
   const msg = type === 'loan'
-    ? `Hallo${person ? ' ' + person.name.split(' ')[0] : ''}, ich leihe dir „${it.name}“${it.loan.due ? ' bis ' + fmtDate(it.loan.due) : ''}.${it.loan.note ? ' (' + it.loan.note + ')' : ''}`
-    : `Hallo${person ? ' ' + person.name.split(' ')[0] : ''}, hier die Daten zu „${it.name}“ für dein Inventar.`;
+    ? `${greet(person)}, ich leihe dir „${it.name}“${it.loan.due ? ' bis ' + fmtDate(it.loan.due) : ''}.${it.loan.note ? ' (' + it.loan.note + ')' : ''}`
+    : `${greet(person)}, hier die Daten zu „${it.name}“ für dein Inventar.`;
   const sh = sheet(type === 'loan' ? 'Leihe teilen' : 'Daten an Käufer übergeben', `
     <p class="hint">Hat ${esc(person?.name || 'die Person')} die Inventar-App? Dann den Link senden – die App übernimmt alles. Sonst den Kalendertermin.</p>
     <div class="btns" style="flex-direction:column">
@@ -3089,8 +3111,9 @@ async function shareHandover(it, type) {
     if (!shared) { toast('.ics gespeichert – in WhatsApp als Datei anhängen'); }
   };
 }
-function receiveHandover(code) {
-  let p; try { p = JSON.parse(b64u.dec(code)); } catch (e) { return toast('Übergabe-Code ungültig'); }
+async function receiveHandover(code) {
+  let p; try { p = await unpack(code); } catch (e) { return toast('Übergabe-Code ungültig'); }
+  if (p.v === 2) p = { ...p, t: p.t === 'l' ? 'loan' : 'sale', hid: p.h, from: p.f };
   if (S.items.some(i => i.handoverId === p.hid)) { toast('Diese Übergabe ist schon angenommen'); return; }
   const isLoan = p.t === 'loan';
   const sh = sheet(isLoan ? 'Leihgabe annehmen' : 'Gegenstand übernehmen', `
@@ -3112,15 +3135,15 @@ function receiveHandover(code) {
     if (isLoan) offerConfirm(it); else toast('Übernommen');
   };
 }
-function offerConfirm(it) {
-  const link = appBase() + '#r=' + b64u.enc(JSON.stringify({ hid: it.borrowedFrom.hid, a: 'ok', by: S.meta.me }));
+async function offerConfirm(it) {
+  const link = appBase() + '#r=' + await pack({ h: it.borrowedFrom.hid, a: 'ok', by: S.meta.me });
   const sh = sheet('Bestätigung senden?', `<p>Soll ${esc(it.borrowedFrom.name)} sehen, dass du „${esc(it.name)}“ erhalten hast?</p>
     <div class="btns"><button class="btn" id="cWa">💬 Per WhatsApp bestätigen</button><button class="btn sec" id="cNo">Später</button></div>`);
   $('#cWa', sh.el).onclick = () => { window.open(waLink('', `Habe „${it.name}“ erhalten, danke! ${link}`), '_blank'); sh.close(true); };
   $('#cNo', sh.el).onclick = () => sh.close(true);
 }
-function returnBorrowed(it) {
-  const link = appBase() + '#r=' + b64u.enc(JSON.stringify({ hid: it.borrowedFrom.hid, a: 'back', by: S.meta.me }));
+async function returnBorrowed(it) {
+  const link = appBase() + '#r=' + await pack({ h: it.borrowedFrom.hid, a: 'back', by: S.meta.me });
   const sh = sheet('Zurückgegeben', `<p>„${esc(it.name)}“ an ${esc(it.borrowedFrom.name)} zurückgegeben?</p>
     <div class="btns"><button class="btn" id="bWa">💬 Rückgabe per WhatsApp melden</button><button class="btn sec" id="bOnly">Nur bei mir austragen</button></div>`);
   const finish = async () => { it.status = 'weg'; hist(it, 'zurueck', `zurückgegeben an ${it.borrowedFrom.name}`); it.reminders = []; await saveItem(it); sh.close(true); render(); };
@@ -3128,15 +3151,16 @@ function returnBorrowed(it) {
   $('#bOnly', sh.el).onclick = finish;
 }
 async function receiveReturn(code) {
-  let p; try { p = JSON.parse(b64u.dec(code)); } catch (e) { return toast('Code ungültig'); }
-  const it = S.items.find(i => i.loan?.id === p.hid);
+  let p; try { p = await unpack(code); } catch (e) { return toast('Code ungültig'); }
+  const hid = p.h || p.hid;
+  const it = S.items.find(i => i.loan && (i.loan.id === hid || shortHid(i.loan.id) === hid));
   if (!it) return toast('Zugehörige Leihe nicht gefunden');
   if (p.a === 'ok') { it.loan.confirmed = true; hist(it, 'bestaetigt', `${p.by} hat den Empfang bestätigt`); await saveItem(it); toast(`${p.by} hat den Empfang bestätigt`); render(); return; }
   if (await confirmBox(`${p.by} meldet: „${it.name}“ zurückgegeben. Jetzt zurückbuchen?`, 'Zurückbuchen')) returnItem(it);
 }
 function sendLoanReminder(it) {
   const p = personById(it.loan.person);
-  const txt = `Hallo ${p?.name.split(' ')[0] || ''}, kurze Erinnerung: „${it.name}“ ${it.loan.due && it.loan.due < todayISO() ? 'war bis ' + fmtDate(it.loan.due) + ' ausgeliehen' : 'hätte ich gern bis ' + fmtDate(it.loan.due) + ' zurück'}. Danke!`;
+  const txt = `${greet(p)}, kurze Erinnerung: „${it.name}“ ${it.loan.due && it.loan.due < todayISO() ? 'war bis ' + fmtDate(it.loan.due) + ' ausgeliehen' : 'hätte ich gern bis ' + fmtDate(it.loan.due) + ' zurück'}. Danke!`;
   window.open(waLink(p?.tel, txt), '_blank');
   hist(it, 'erinnert', 'Erinnerung gesendet'); saveItem(it);
 }
@@ -3308,7 +3332,7 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
-      <p class="hint">Prototyp-Version 0.1 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
+      <p class="hint">Prototyp-Version 0.2 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
   $('#aiP').value = ai.provider;
   const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
   ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
