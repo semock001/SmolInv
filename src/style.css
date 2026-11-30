@@ -93,3 +93,4 @@ h3{font-size:15px;margin:16px 0 6px}
 .labels{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;padding:8mm}
 .label{border:1px dashed #999;padding:3mm;display:flex;gap:3mm;align-items:center;font-size:10pt;break-inside:avoid}
 .label svg{width:26mm;height:26mm;flex:none}
+a{color:var(--accent)}

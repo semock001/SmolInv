@@ -210,15 +210,24 @@ const AI = {
   },
   prompt() {
     const cats = Object.entries(S.meta.categories).map(([k, v]) => k + ': ' + v.join(', ')).join('\n');
-    return `Du inventarisierst Gegenstände für eine private Inventar-App. Analysiere das Foto und antworte NUR mit JSON (keine Erklärung):
-{"name": "kurzer, präziser deutscher Name inkl. Marke/Modell falls erkennbar",
- "beschreibung": "2-3 Sätze auf Deutsch",
- "schlagwoerter": ["5-10 deutsche Schlagwörter"],
+    return `Du inventarisierst Gegenstände für eine private Inventar-App. Erfasst wird immer das PRODUKT, nicht das Foto.
+
+Regeln:
+- Ist der Gegenstand in seiner Verpackung (Karton, Blister, Dose, Folie), beschreibe das enthaltene Produkt so, als läge es ausgepackt vor. Hänge an den Namen nur " (OVP)" an und setze "ovp": true. Beschreibe NICHT die Verpackung selbst (Farben, Muster, Illustrationen, Form).
+- Nenne so konkret wie möglich: Marke, Produktlinie, Modell und Variante (Sorte, Geschmack, Farbe, Größe, Füllmenge, Kapazität). Lies dazu alle Aufdrucke und Etiketten. Beispiel: "HOLY Iced Tea Matcha Mint, 350 g (OVP)" statt "Teedose".
+- Die Beschreibung (2-3 Sätze, Deutsch) erklärt, was das Produkt ist und wofür man es nutzt, plus wichtige Eigenschaften (z. B. Inhalt, Leistung, Ausstattung). Erwähne NICHT Hintergrund, Hände, Tisch, Raum oder Fotosituation, und keine allgemeinen Nebensätze wie "eignet sich auch zur Aufbewahrung von …".
+- "link": Nur eine URL, die auf der Verpackung aufgedruckt ist, oder die offizielle Produktseite des Herstellers, wenn du dir sicher bist. Sonst leer lassen – erfinde keine Links.
+- Bei Unsicherheit lieber allgemeiner und "sicherheit" niedriger.
+
+Antworte NUR mit JSON:
+{"name": "Marke Produktlinie Modell Variante, ggf. (OVP)",
+ "beschreibung": "",
+ "schlagwoerter": ["5-10 deutsche Schlagwörter: Produktart, Marke, Variante, Einsatzzweck"],
  "hauptkategorie": "eine aus der Liste",
  "unterkategorie": "eine passende aus der Liste oder ein neuer kurzer Vorschlag",
- "marke": "", "modell": "", "seriennummer": "falls lesbar, sonst leer",
- "zustand": "neu|gut|gebraucht|defekt", "zeitwert_eur": Zahl oder null,
- "sicherheit": Zahl 0-1}
+ "marke": "", "modell": "", "variante": "", "seriennummer": "falls lesbar, sonst leer",
+ "ovp": true/false, "zustand": "neu|gut|gebraucht|defekt", "zeitwert_eur": Zahl oder null,
+ "link": "", "sicherheit": Zahl 0-1}
 Kategorien (Haupt: Unter):
 ${cats}`;
   },
@@ -485,7 +494,9 @@ async function capture(prefill = {}) {
     if (AI.hasCloud) {
       const r = await AI.cloud(ph.ai);
       Object.assign(draft, { name: r.name || '', desc: r.beschreibung || '', tags: r.schlagwoerter || [], cat: r.hauptkategorie || '', sub: r.unterkategorie || '',
-        brand: r.marke || '', model: r.modell || '', serial: r.seriennummer || '', condition: r.zustand || '', value: r.zeitwert_eur ?? '' });
+        brand: r.marke || '', model: [r.modell, r.variante].filter(Boolean).join(' – '), serial: r.seriennummer || '', condition: r.ovp ? 'neu' : (r.zustand || ''), value: r.zeitwert_eur ?? '',
+        link: /^https?:\/\//.test(r.link || '') ? r.link : '' });
+      if (r.ovp && !draft.tags.includes('OVP')) draft.tags.push('OVP');
       aiInfo = `✨ Vorschlag von ${({ anthropic: 'Claude', gemini: 'Gemini', openai: 'OpenAI' })[S.meta.ai.provider]}${r.sicherheit != null ? ' · Sicherheit ' + Math.round(r.sicherheit * 100) + ' %' : ''}`;
       const codes = await detectCodes(ph.img).catch(() => []);
       applyCodes(draft, codes); aiInfo += codeInfo(codes);
@@ -542,9 +553,11 @@ function itemForm(it, aiInfo = '') {
       <div class="row"><div><label>Menge</label><input type="number" id="fQty" value="${esc(it.qty || 1)}" min="0"></div><div><label>Zustand</label><select id="fCond">${['', 'neu', 'gut', 'gebraucht', 'defekt'].map(c => `<option ${c === it.condition ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
       <div class="row"><div><label>Kaufdatum</label><input type="date" id="fBuy" value="${esc(it.buyDate)}"></div><div><label>Kaufpreis €</label><input type="number" id="fPrice" step="0.01" value="${esc(it.price)}"></div></div>
       <div class="row"><div><label>Zeitwert €</label><input type="number" id="fValue" step="0.01" value="${esc(it.value)}"></div><div><label>Abweichender Besitzer</label><select id="fOwner2">${personOptions(it.owner, '– wie Standort –')}</select></div></div>
+      <label>Weblink (Produktseite)</label><div class="row"><input type="url" id="fLink" value="${esc(it.link)}" placeholder="https://…"><button class="btn sec" style="flex:none" id="fWeb" title="Im Web suchen">🔎</button></div>
       <label>Notizen</label><textarea id="fNotes">${esc(it.notes)}</textarea>
     </details>
     <div class="btns"><button class="btn" id="save">Speichern</button>${isNew ? '<button class="btn sec" id="saveNext">Speichern & nächstes Foto</button>' : ''}</div>`);
+  $('#fWeb', sh.el).onclick = () => { const q = [$('#fName', sh.el).value, $('#fEan', sh.el).value].filter(Boolean).join(' ').replace(/\(OVP\)/, ''); if (q.trim()) window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank'); };
   const fillSubs = () => { $('#subList', sh.el).innerHTML = (cats[$('#fCat2', sh.el).value] || []).map(s => `<option value="${esc(s)}">`).join(''); };
   fillSubs(); $('#fCat2', sh.el).onchange = fillSubs;
   $('#scanLoc', sh.el).onclick = async () => { const c = await scanQR(); const m = c?.match(/LOC:([\w-]+)/); if (m && locById(m[1])) $('#fLoc2', sh.el).value = m[1]; else if (c) toast('Kein Standort-Code'); };
@@ -558,7 +571,7 @@ function itemForm(it, aiInfo = '') {
     const oldLoc = it.location;
     Object.assign(it, { name: v('#fName'), desc: v('#fDesc'), tags: v('#fTags').split(',').map(s => s.trim()).filter(Boolean), cat: v('#fCat2'), sub: v('#fSub'), location: v('#fLoc2'),
       brand: v('#fBrand'), model: v('#fModel'), serial: v('#fSerial'), ean: v('#fEan'), qty: Number(v('#fQty') || 1), condition: v('#fCond'), buyDate: v('#fBuy'),
-      price: v('#fPrice'), value: v('#fValue'), owner: v('#fOwner2'), notes: v('#fNotes') });
+      price: v('#fPrice'), value: v('#fValue'), owner: v('#fOwner2'), notes: v('#fNotes'), link: v('#fLink') });
     if (it.cat && it.sub && !cats[it.cat].includes(it.sub)) { cats[it.cat].push(it.sub); saveMeta(); }
     if (!isNew && oldLoc !== it.location && !(await checkSharingMove(oldLoc, it.location))) return false;
     if (isNew) {
@@ -603,6 +616,7 @@ async function openItem(it) {
       ${it.status === 'geliehen' ? `<dt>Geliehen von</dt><dd>${esc(it.borrowedFrom?.name)}${it.borrowedFrom?.due ? ', zurück bis ' + fmtDate(it.borrowedFrom.due) : ''}</dd>` : ''}
       ${it.status === 'verkauft' ? `<dt>Verkauft</dt><dd>${fmtEUR(it.sale?.price)} an ${esc(personById(it.sale?.buyer)?.name || it.sale?.buyerName || '–')}, ${fmtDate(it.sale?.date)}</dd>` : ''}
       ${it.notes ? `<dt>Notizen</dt><dd>${esc(it.notes)}</dd>` : ''}
+      <dt>Web</dt><dd>${/^https?:\/\//.test(it.link || '') ? `<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a> · ` : ''}<a href="https://www.google.com/search?q=${encodeURIComponent([it.name.replace(/\(OVP\)/, ''), it.ean].filter(Boolean).join(' '))}" target="_blank" rel="noopener">Im Web suchen</a></dd>
     </dl>
     <div class="btns" id="acts"></div>
     <div class="section-title"><h3>Erinnerungen</h3><button class="btn sec small" id="addRem">+ Erinnerung</button></div>
@@ -1001,7 +1015,7 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
-      <p class="hint">Prototyp-Version 0.3 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
+      <p class="hint">Prototyp-Version 0.4 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
   $('#aiP').value = ai.provider;
   const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
   ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
@@ -1062,7 +1076,7 @@ async function driveBackup(interactive) {
   } catch (e) { if (interactive) toast('Drive-Sicherung fehlgeschlagen: ' + e.message, 5000); }
 }
 function exportCsv() {
-  const cols = ['shortId', 'name', 'desc', 'tags', 'cat', 'sub', 'standort', 'status', 'brand', 'model', 'serial', 'ean', 'qty', 'condition', 'buyDate', 'price', 'value', 'verliehen_an', 'rueckgabe', 'notes'];
+  const cols = ['shortId', 'name', 'desc', 'tags', 'cat', 'sub', 'standort', 'status', 'brand', 'model', 'serial', 'ean', 'qty', 'condition', 'buyDate', 'price', 'value', 'verliehen_an', 'rueckgabe', 'link', 'notes'];
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const rows = S.items.filter(i => i.status !== 'geloescht').map(i => cols.map(c => q(c === 'tags' ? (i.tags || []).join(', ') : c === 'standort' ? locPath(i.location) : c === 'status' ? STATUS[i.status] : c === 'verliehen_an' ? personById(i.loan?.person)?.name : c === 'rueckgabe' ? i.loan?.due : i[c])).join(';'));
   download(`inventar-${todayISO()}.csv`, '\ufeff' + [cols.join(';'), ...rows].join('\r\n'), 'text/csv');
