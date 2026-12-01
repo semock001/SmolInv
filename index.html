@@ -3,7 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#281f3c"><title>SmolInv</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="favicon-64.png"><link rel="apple-touch-icon" href="icon-180.png">
-<style>:root{
+<style>/* SmolInv – Copyright (C) 2026 semock001 – AGPL-3.0, see LICENSE */
+:root{
   --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e4e2dc;
   --accent:#1f6f5c; --accent-2:#e6f2ee; --warn:#b4541a; --warn-bg:#fbefe6;
   --danger:#b3261e; --ok:#2e7d32; --radius:14px;
@@ -2420,7 +2421,19 @@ var qrcode = function() {
     return qrcode;
 }));
 </script>
-<script>'use strict';
+<script>/*!
+ * SmolInv – Inventar-App
+ * Copyright (C) 2026 semock001
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the
+ * GNU Affero General Public License as published by the Free Software Foundation, version 3.
+ * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+ * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Affero General Public License for more details: https://www.gnu.org/licenses/agpl-3.0
+ * Source code: https://github.com/semock001/SmolInv
+ * Third-party components: see THIRD_PARTY_LICENSES.md
+ */
+'use strict';
 /* =========================================================
    Inventar – Prototyp (PWA, Android-first)
    Daten lokal in IndexedDB. Optional Cloud-KI per eigenem Schlüssel.
@@ -3575,6 +3588,7 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
+      <p class="hint">© 2026 semock001 · Lizenz <a href="https://github.com/semock001/SmolInv/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a> · <a href="https://github.com/semock001/SmolInv" target="_blank" rel="noopener">Quellcode</a> · <a href="https://github.com/semock001/SmolInv/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">Fremdlizenzen</a></p>
       <p class="hint">SmolInv · Prototyp-Version 0.7 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
   $('#aiP').value = ai.provider;
   $('#introBtn').onclick = startIntro;

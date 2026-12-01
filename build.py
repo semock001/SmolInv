@@ -1,3 +1,4 @@
+# SmolInv – Build-Skript. Copyright (C) 2026 semock001 – AGPL-3.0, see LICENSE
 import pathlib
 s=pathlib.Path('src'); d=pathlib.Path('.')
 qr=pathlib.Path('tools/qrcode.js').read_text()

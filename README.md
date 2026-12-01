@@ -16,3 +16,13 @@ Details zu Funktionen, Drive-Einrichtung und KI-Schlüsseln: [ANLEITUNG.md](ANLE
 Bauen: `python3 build.py`
 
 Daten bleiben ausschließlich auf dem Gerät (IndexedDB) bzw. in der eigenen Google-Drive-Sicherung.
+
+## Lizenz
+
+Copyright © 2026 semock001
+
+SmolInv ist freie Software unter der [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Du darfst sie nutzen, verändern und weitergeben, solange abgeleitete Versionen – auch wenn sie nur als Web-App bereitgestellt werden – ebenfalls unter der AGPL-3.0 mit Quellcode zugänglich bleiben. Die Software wird ohne Gewährleistung bereitgestellt.
+
+Name, Logo und App-Symbol (Goblin auf Schatzkiste) gehören zum Projekt; bitte nicht so verwenden, dass der Eindruck einer offiziellen SmolInv-Version entsteht.
+
+Eingebundene Fremdkomponenten und ihre Lizenzen: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)

@@ -1,3 +1,4 @@
+# SmolInv – App-Symbol (Pixelgrafik). Copyright (C) 2026 semock001 – AGPL-3.0, see LICENSE
 from PIL import Image
 N=48
 P={'K':(26,20,35),'G':(95,179,74),'g':(58,122,50),'L':(150,214,110),'E':(255,214,60),'W':(245,242,232),'M':(110,28,40),
