@@ -1,7 +1,9 @@
-# Inventar – Prototyp 0.1 (Android, PWA)
+# SmolInv – Anleitung (Android, PWA)
 
 ## Was drin ist
-- Erfassen per Foto (Serienmodus „Speichern & nächstes Foto“), mehrere Fotos je Gegenstand
+- Erfassen per Foto (📷), über den +-Knopf außerdem: Serienmodus (viele Fotos jetzt, Daten später – einzeln oder alle nacheinander mit KI ergänzen), Bilder aus der Galerie (eins oder mehrere), Anlegen ohne Bild
+- Bilder je Gegenstand ergänzen, löschen und als Hauptbild festlegen; Gegenstände ohne Bild zeigen einen „No image“-Platzhalter
+- Einführung beim ersten Start (abschaltbar), jederzeit unter „Mehr → Einführung starten“
 - KI: on-device (Barcode/EAN, grobe englische Bildbegriffe), optional Cloud-KI (Claude, Gemini oder OpenAI) mit eigenem API-Schlüssel für deutsche Namen, Beschreibung, Schlagwörter, Kategorie und Zeitwert
 - Standortbaum (Ort › Raum › Möbel › Kiste), GPS-Zuordnung, QR-Etiketten für Orte und Gegenstände
 - Freigaben je Standort: persönlich / geteilt / Spielwiese, Mitglieder mit Rolle, Vererbung an Unterorte, abweichender Besitzer je Gegenstand
@@ -27,9 +29,15 @@ Wichtig: Alle Daten liegen nur auf dem Handy, im Speicher dieser Web-App. Vor ei
 5. Die Client-ID in der App unter „Mehr → Google OAuth Client-ID“ eintragen.
 Die Sicherungen landen im Drive-Ordner „Inventar-Backup“. Die App behält die letzten 10 Sicherungen.
 
-## Cloud-KI
+## Cloud-KI (kostenlos mit Google Gemini)
+1. https://aistudio.google.com/apikey öffnen und mit dem Google-Konto anmelden.
+2. „Get API key“ → „Create API key“ und den Schlüssel kopieren.
+3. In SmolInv: Mehr → KI-Erkennung → Anbieter „Google Gemini“, Schlüssel einfügen.
+4. Modell leer lassen (Standard: gemini-3.5-flash-lite) und „Verbindung testen“ tippen.
+Im kostenlosen Tarif gilt ein Tageslimit, und Google darf die Daten zur Produktverbesserung nutzen.
+
+Weitere Anbieter:
 - Anthropic: API-Schlüssel von console.anthropic.com, Standardmodell claude-sonnet-5-5
-- Google Gemini: Schlüssel von aistudio.google.com, Standardmodell gemini-2.5-flash
 - OpenAI: Schlüssel von platform.openai.com, Standardmodell gpt-4o-mini
 Der Schlüssel bleibt auf dem Gerät und wird nicht mit gesichert.
 

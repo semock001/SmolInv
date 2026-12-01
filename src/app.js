@@ -239,7 +239,7 @@ ${cats}`;
         body: JSON.stringify({ model: model || 'claude-sonnet-5-5', max_tokens: 800, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: this.prompt() }] }] }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); text = j.content.map(c => c.text || '').join('');
     } else if (provider === 'gemini') {
-      const m = model || 'gemini-2.5-flash';
+      const m = model || 'gemini-3.5-flash-lite';
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: b64 } }, { text: this.prompt() }] }], generationConfig: { responseMimeType: 'application/json' } }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); text = j.candidates[0].content.parts.map(p => p.text || '').join('');
@@ -257,7 +257,7 @@ ${cats}`;
         body: JSON.stringify({ model: model || 'claude-sonnet-5-5', max_tokens: 700, messages: [{ role: 'user', content: prompt }] }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); return j.content.map(c => c.text || '').join('');
     } else if (provider === 'gemini') {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model || 'gemini-3.5-flash-lite'}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status); return j.candidates[0].content.parts.map(p => p.text || '').join('');
     } else if (provider === 'openai') {
       const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify({ model: model || 'gpt-4o-mini', messages: [{ role: 'user', content: prompt }] }) });
@@ -359,6 +359,21 @@ function pickFile(capture = true, accept = 'image/*') {
     i.onchange = () => res(i.files[0] || null); i.click();
   });
 }
+function pickFiles(accept = 'image/*') {
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = true;
+    i.onchange = () => res([...i.files]); i.click();
+  });
+}
+// Kamera oder Galerie wählen (für „Foto ergänzen“)
+function pickPhotoSource() {
+  return new Promise(res => {
+    const sh = sheet('Foto hinzufügen', `<div class="btns" style="flex-direction:column"><button class="btn" data-c>📷 Kamera</button><button class="btn sec" data-g>🖼 Aus der Galerie</button></div>`, () => res([]));
+    $('[data-c]', sh.el).onclick = async () => { sh.close(true); const f = await pickFile(true); res(f ? [f] : []); };
+    $('[data-g]', sh.el).onclick = async () => { sh.close(true); res(await pickFiles()); };
+  });
+}
+async function thumbFromData(dataUrl) { const img = new Image(); img.src = dataUrl; await img.decode(); return resize(img, 240, .7); }
 async function handleScannedCode(code) {
   if (!code) return;
   let m;
@@ -420,7 +435,8 @@ function filteredItems() {
   const locSet = f.loc ? new Set(locDescendants(f.loc)) : null;
   let arr = S.items.filter(it => {
     if (f.status === 'aktiv' && ['verkauft', 'weg', 'geloescht', 'geliehen'].includes(it.status)) return false;
-    if (f.status !== 'aktiv' && f.status !== 'alle' && it.status !== f.status) return false;
+    if (f.status === 'entwurf') { if (!it.draft || it.status === 'geloescht') return false; }
+    else if (f.status !== 'aktiv' && f.status !== 'alle' && it.status !== f.status) return false;
     if (f.status === 'alle' && it.status === 'geloescht') return false;
     if (f.cat && it.cat !== f.cat) return false;
     if (locSet && !locSet.has(it.location)) return false;
@@ -437,18 +453,29 @@ function filteredItems() {
                ort: (a, b) => locPath(a.location).localeCompare(locPath(b.location)), rueckgabe: (a, b) => (a.loan?.due || '9').localeCompare(b.loan?.due || '9') };
   return arr.sort(by[f.sort] || by.neu);
 }
-function itemThumb(it, cls = 'thumb') { return it.thumb ? `<img class="${cls}" src="${it.thumb}" alt="">` : `<div class="${cls}">📦</div>`; }
+const NOIMG = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#d9d6cf"/><g fill="none" stroke="#8d8a83" stroke-width="5" stroke-linejoin="round"><rect x="30" y="38" width="60" height="42" rx="7"/><circle cx="60" cy="59" r="12"/><path d="M46 38l5-8h18l5 8"/></g><path d="M24 96L96 24" stroke="#8d8a83" stroke-width="5"/><text x="60" y="108" font-family="sans-serif" font-size="13" font-weight="700" fill="#6f6c66" text-anchor="middle">No image</text></svg>`);
+const thumbSrc = it => it.thumb || NOIMG;
+function itemThumb(it, cls = 'thumb') { return `<img class="${cls}" src="${thumbSrc(it)}" alt="">`; }
 function statusBadge(it) {
+  if (it.draft && it.status !== 'geloescht') return '<span class="status st-entwurf">zu ergänzen</span>';
   const od = it.status === 'verliehen' && it.loan?.due && it.loan.due < todayISO();
   return `<span class="status st-${it.status} ${od ? 'overdue' : ''}">${od ? 'überfällig' : esc(STATUS[it.status])}</span>`;
 }
+const nDrafts = () => S.items.filter(i => i.draft && i.status !== 'geloescht').length;
+function startDraftQueue() {
+  const q = S.items.filter(i => i.draft && i.status !== 'geloescht').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  if (!q.length) return toast('Nichts zu ergänzen');
+  if (!AI.hasCloud) toast('Tipp: Mit gekoppelter Cloud-KI (unter „Mehr“) werden die Daten vorgeschlagen', 4000);
+  completeDraft(q.shift(), q);
+}
 function renderInventar() {
+  if (S.filter.status === 'entwurf' && !nDrafts()) S.filter.status = 'aktiv';
   const f = S.filter; const items = filteredItems();
   const total = items.reduce((s, i) => s + Number(i.value || i.price || 0), 0);
   $('#top').innerHTML = `<h1 class="brand"><img src="favicon-64.png" alt="">SmolInv <span class="sub">${items.length} Einträge${total ? ' · ' + fmtEUR(total) : ''}</span></h1>
     <div class="search"><input type="search" id="q" placeholder="Suchen: Name, Schlagwort, Ort, Seriennr. …" value="${esc(f.q)}">
       <button class="btn sec" id="scan" title="Code scannen">⌗</button><button class="btn sec" id="flt" title="Filter">⚙${(f.cat || f.loc || f.owner || f.sort !== 'neu') ? '•' : ''}</button><button class="btn sec" id="lay" title="Ansicht">${S.layout === 'list' ? '▦' : '☰'}</button></div>
-    <div class="chips" id="stChips">${[['aktiv', 'Bestand'], ['verliehen', 'Verliehen'], ['verkauf', 'Zum Verkauf'], ['reparatur', 'Reparatur'], ['geliehen', 'Geliehen'], ['verkauft', 'Verkauft'], ['alle', 'Alle'], ['geloescht', 'Papierkorb']]
+    <div class="chips" id="stChips">${[...(nDrafts() ? [['entwurf', `Zu ergänzen (${nDrafts()})`]] : []), ['aktiv', 'Bestand'], ['verliehen', 'Verliehen'], ['verkauf', 'Zum Verkauf'], ['reparatur', 'Reparatur'], ['geliehen', 'Geliehen'], ['verkauft', 'Verkauft'], ['alle', 'Alle'], ['geloescht', 'Papierkorb']]
       .map(([k, l]) => `<button class="chip ${f.status === k ? 'on' : ''}" data-st="${k}">${l}</button>`).join('')}</div>
     <div id="fBox" style="display:${S.showFilters ? 'block' : 'none'}"><div class="row" style="margin-top:6px">
       <select id="fCat"><option value="">Alle Kategorien</option>${Object.keys(S.meta.categories).map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
@@ -469,32 +496,29 @@ function renderInventar() {
 }
 function drawList() {
   const items = filteredItems(); const m = $('main');
-  if (!S.items.length) { m.innerHTML = `<div class="empty"><p style="font-size:42px;margin:0">📷</p><p>Noch nichts erfasst.<br>Tippe auf <b>+</b> und fotografiere deinen ersten Gegenstand.</p><button class="btn sec" id="demo">Beispieldaten laden</button></div>`; $('#demo').onclick = loadDemo; return; }
+  if (!S.items.length) { m.innerHTML = `<div class="empty"><p style="font-size:42px;margin:0">📷</p><p>Noch nichts erfasst.<br>Tippe auf <b>📷</b> und fotografiere deinen ersten Gegenstand – oder auf <b>+</b> für Serienmodus, Galerie oder ohne Bild.</p><button class="btn sec" id="demo">Beispieldaten laden</button></div>`; $('#demo').onclick = loadDemo; return; }
   if (!items.length) { m.innerHTML = `<div class="empty">Keine Treffer.</div>`; return; }
+  const head = S.filter.status === 'entwurf' ? `<div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:1">${items.length} Gegenstände warten auf ihre Daten.</div><button class="btn" id="dq">✨ Alle nacheinander ergänzen</button></div>` : '';
   if (S.layout === 'grid') {
-    m.innerHTML = `<div class="grid">${items.map(it => `<div class="tile" data-id="${it.id}">${it.thumb ? `<img src="${it.thumb}" alt="">` : '<div class="ph"></div>'}<div class="t">${esc(it.name)}</div></div>`).join('')}</div>`;
+    m.innerHTML = head + `<div class="grid">${items.map(it => `<div class="tile" data-id="${it.id}"><img src="${thumbSrc(it)}" alt=""><div class="t">${esc(it.name)}</div></div>`).join('')}</div>`;
   } else {
-    m.innerHTML = `<div class="list">${items.map(it => `<div class="item" data-id="${it.id}">${itemThumb(it)}<div class="meta"><div class="name">${esc(it.name)}</div>
+    m.innerHTML = head + `<div class="list">${items.map(it => `<div class="item" data-id="${it.id}">${itemThumb(it)}<div class="meta"><div class="name">${esc(it.name)}</div>
       <div class="info">${esc(locPath(it.location) || 'ohne Standort')}${it.status === 'verliehen' ? ' · an ' + esc(personById(it.loan?.person)?.name || '?') + (it.loan?.due ? ' bis ' + fmtDate(it.loan.due) : '') : ''}${it.status === 'geliehen' ? ' · von ' + esc(it.borrowedFrom?.name || '?') + (it.borrowedFrom?.due ? ' bis ' + fmtDate(it.borrowedFrom.due) : '') : ''}</div>
       <div class="info">${esc([it.cat, it.sub].filter(Boolean).join(' › '))}${locSharing(it.location).mode !== 'persoenlich' ? ' · 👥' : ''}</div></div>${statusBadge(it)}</div>`).join('')}</div>`;
   }
   $$('[data-id]', m).forEach(el => el.onclick = () => openItem(S.items.find(i => i.id === el.dataset.id)));
+  const dq = $('#dq', m); if (dq) dq.onclick = startDraftQueue;
 }
 
 // ---------- Erfassen ----------
-async function capture(prefill = {}) {
-  const file = await pickFile(true); if (!file) return;
-  const sh = sheet('Neuer Gegenstand', `<div class="ai-box"><span class="spinner"></span> Foto wird analysiert …</div>`, null);
-  let ph;
-  try { ph = await processPhoto(file); } catch (e) { sh.el.innerHTML += `<p>Foto konnte nicht gelesen werden.</p>`; return; }
-  const draft = Object.assign({ id: uid(), name: '', desc: '', tags: [], cat: '', sub: '', location: '', status: 'verfuegbar', _photos: [ph], reminders: [], history: [] }, prefill);
-  const locP = suggestLocation();
+// Foto analysieren: füllt draft, liefert Hinweistext für das Formular
+async function analyzePhoto(ph, draft) {
   let aiInfo = '';
   try {
     if (AI.hasCloud) {
       const r = await AI.cloud(ph.ai);
       Object.assign(draft, { name: r.name || '', desc: r.beschreibung || '', tags: r.schlagwoerter || [], cat: r.hauptkategorie || '', sub: r.unterkategorie || '',
-        brand: r.marke || '', model: [r.modell, r.variante].filter(Boolean).join(' – '), serial: r.seriennummer || '', condition: r.ovp ? 'neu' : (r.zustand || ''), value: r.zeitwert_eur ?? '',
+        brand: r.marke || '', model: [r.modell, r.variante].filter(Boolean).join(' – '), serial: r.seriennummer || draft.serial || '', condition: r.ovp ? 'neu' : (r.zustand || ''), value: r.zeitwert_eur ?? '',
         link: /^https?:\/\//.test(r.link || '') ? r.link : '' });
       if (r.ovp && !draft.tags.includes('OVP')) draft.tags.push('OVP');
       aiInfo = `✨ Vorschlag von ${({ anthropic: 'Claude', gemini: 'Gemini', openai: 'OpenAI' })[S.meta.ai.provider]}${r.sicherheit != null ? ' · Sicherheit ' + Math.round(r.sicherheit * 100) + ' %' : ''}`;
@@ -504,7 +528,7 @@ async function capture(prefill = {}) {
   } catch (e) {
     const od = await AI.onDevice(ph.img);
     applyCodes(draft, od.codes);
-    if (od.tags.length) { draft.name = cap(od.tags[0]); draft.tags = od.tags; }
+    if (od.tags.length && !draft.name) { draft.name = cap(od.tags[0]); draft.tags = od.tags; }
     aiInfo = (e.message !== 'nocloud' ? `Cloud-KI fehlgeschlagen (${esc(e.message)}). ` : '') +
       (od.err ? esc(od.err) + '.' : od.tags.length ? `Bilderkennung (englisch, grob, ${Math.round(od.conf * 100)} %).` : `Bilderkennung unsicher${od.guess ? ` (Vermutung „${esc(od.guess)}“, ${Math.round(od.conf * 100)} %)` : ''}.`);
     if (e.message !== 'nocloud') aiInfo = '<span data-err></span>' + aiInfo;
@@ -517,9 +541,100 @@ async function capture(prefill = {}) {
     if (!draft.name) aiInfo += '<br>Bitte Namen eintragen – oder Cloud-KI unter „Mehr“ koppeln.';
   }
   if (draft.cat && !S.meta.categories[draft.cat]) draft.cat = '';
+  return aiInfo;
+}
+const newDraft = (prefill = {}) => Object.assign({ id: uid(), name: '', desc: '', tags: [], cat: '', sub: '', location: '', status: 'verfuegbar', _photos: [], reminders: [], history: [] }, prefill);
+
+// Normale Aufnahme (Kamera) oder ein/mehrere Bilder als EIN Gegenstand
+async function capture(prefill = {}, files = null) {
+  if (!files) { const f = await pickFile(true); if (!f) return; files = [f]; }
+  const sh = sheet('Neuer Gegenstand', `<div class="ai-box"><span class="spinner"></span> Foto wird analysiert …</div>`, null);
+  const draft = newDraft(prefill);
+  try { for (const f of files) draft._photos.push(await processPhoto(f)); } catch (e) { sh.el.innerHTML += `<p>Foto konnte nicht gelesen werden.</p>`; return; }
+  const locP = suggestLocation();
+  let aiInfo = await analyzePhoto(draft._photos[0], draft);
   const sug = await locP; if (sug && !draft.location) { draft.location = sug.id; aiInfo += `<br>📍 Standort ${esc(sug.why)}.`; }
   sh.close(true);
   itemForm(draft, aiInfo);
+}
+
+// Menü „Neu erfassen“ (+-Knopf)
+function addMenu() {
+  const pre = S.filter.loc && S.view === 'inventar' ? { location: S.filter.loc } : {};
+  const sh = sheet('Neu erfassen', `<div class="btns" style="flex-direction:column">
+    <button class="btn" data-m="foto">📷 Foto aufnehmen<br><small>KI schlägt die Daten sofort vor</small></button>
+    <button class="btn sec" data-m="serie">📸 Serienmodus<br><small>Viele Fotos jetzt, Daten später ergänzen</small></button>
+    <button class="btn sec" data-m="galerie">🖼 Aus der Galerie<br><small>Ein oder mehrere vorhandene Bilder</small></button>
+    <button class="btn sec" data-m="ohne">✏️ Ohne Bild anlegen</button></div>`);
+  $('[data-m=foto]', sh.el).onclick = () => { sh.close(true); capture(pre); };
+  $('[data-m=serie]', sh.el).onclick = () => { sh.close(true); seriesMode(pre); };
+  $('[data-m=galerie]', sh.el).onclick = async () => { sh.close(true); galleryAdd(pre); };
+  $('[data-m=ohne]', sh.el).onclick = async () => { sh.close(true); const d = newDraft(pre); const sug = await suggestLocation(); if (sug && !d.location) d.location = sug.id; itemForm(d); };
+}
+
+// Gegenstand als Entwurf speichern (Serienmodus / mehrere Galerie-Bilder)
+async function saveDraftFromPhoto(ph, prefill) {
+  const it = newDraft(prefill); delete it._photos;
+  it.draft = true; it.shortId = nextShortId(); it.name = 'Neuer Gegenstand ' + it.shortId; it.createdAt = Date.now();
+  const pid = uid(); await DB.put('photos', { id: pid, data: ph.full }); it.photos = [pid]; it.thumb = ph.thumb;
+  try { applyCodes(it, await detectCodes(ph.img, true)); } catch (e) {}
+  hist(it, 'erfasst', 'im Serienmodus fotografiert' + (it.location ? ' in ' + locPath(it.location) : ''));
+  await saveItem(it); return it;
+}
+
+async function galleryAdd(prefill = {}) {
+  const files = await pickFiles(); if (!files.length) return;
+  if (files.length === 1) return capture(prefill, files);
+  const sh = sheet(`${files.length} Bilder gewählt`, `<p>Wie sollen die Bilder angelegt werden?</p>
+    <label>Standort für alle</label><select id="gLoc">${locOptions(prefill.location || S.meta.sessionLocation?.id || '')}</select>
+    <div class="btns" style="flex-direction:column"><button class="btn" id="gMany">${files.length} einzelne Gegenstände<br><small>Daten später ergänzen</small></button>
+    <button class="btn sec" id="gOne">Ein Gegenstand mit ${files.length} Bildern<br><small>KI wertet das erste Bild aus</small></button></div>`);
+  $('#gOne', sh.el).onclick = () => { sh.close(true); capture({ ...prefill, location: $('#gLoc', sh.el).value }, files); };
+  $('#gMany', sh.el).onclick = async () => {
+    const loc = $('#gLoc', sh.el).value; sh.el.innerHTML = `<h2>Bilder werden gespeichert …</h2><p id="gProg">0 / ${files.length}</p>`;
+    let n = 0; for (const f of files) { try { await saveDraftFromPhoto(await processPhoto(f), { ...prefill, location: loc }); } catch (e) {} $('#gProg', sh.el).textContent = ++n + ' / ' + files.length; }
+    sh.close(true); S.view = 'inventar'; S.filter.status = 'entwurf'; render(); toast(`${n} Gegenstände angelegt – Daten jetzt oder später ergänzen`);
+  };
+}
+
+function seriesMode(prefill = {}) {
+  const taken = [];
+  const sh = sheet('Serienmodus', `<p class="hint">Fotografiere Gegenstand für Gegenstand. Die Daten ergänzt du später – einzeln oder alle nacheinander mit der KI.</p>
+    <label>Standort für die Serie</label><select id="sLoc">${locOptions(prefill.location || S.meta.sessionLocation?.id || '')}</select>
+    <div class="photos" id="sStrip" style="margin-top:10px"></div><p id="sCnt" class="hint">Noch keine Fotos.</p>
+    <div class="btns"><button class="btn" id="sShot" style="flex:1">📷 Foto</button><button class="btn sec" id="sGal">🖼</button><button class="btn sec" id="sDone">Fertig</button></div>`,
+    () => finish());
+  const finish = () => { if (taken.length) { S.view = 'inventar'; S.filter.status = 'entwurf'; render(); toast(`${taken.length} Fotos gespeichert – unter „Zu ergänzen“ weiterbearbeiten`); } };
+  const add = async files => {
+    for (const f of files) {
+      const btn = $('#sShot', sh.el); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+      try { const it = await saveDraftFromPhoto(await processPhoto(f), { ...prefill, location: $('#sLoc', sh.el).value }); taken.push(it); $('#sStrip', sh.el).insertAdjacentHTML('afterbegin', `<img src="${it.thumb}" style="height:90px">`); }
+      catch (e) { toast('Foto konnte nicht gelesen werden'); }
+      btn.disabled = false; btn.textContent = '📷 Nächstes Foto';
+    }
+    $('#sCnt', sh.el).textContent = taken.length + (taken.length === 1 ? ' Gegenstand' : ' Gegenstände') + ' in dieser Serie';
+    if ($('#sLoc', sh.el).value) { S.meta.sessionLocation = { id: $('#sLoc', sh.el).value, at: Date.now() }; saveMeta(); }
+  };
+  $('#sShot', sh.el).onclick = async () => { const f = await pickFile(true); if (f) add([f]); };
+  $('#sGal', sh.el).onclick = async () => add(await pickFiles());
+  $('#sDone', sh.el).onclick = () => { sh.close(true); finish(); };
+}
+
+// Entwurf mit KI ergänzen und Formular öffnen
+async function completeDraft(it, queue = null) {
+  const sh = sheet('Daten ergänzen', `<div class="ai-box"><span class="spinner"></span> Foto wird analysiert …</div>`, null);
+  let aiInfo = ''; const orig = JSON.parse(JSON.stringify(it));
+  const rec = it.photos?.[0] && await DB.get('photos', it.photos[0]);
+  if (rec) {
+    const img = new Image(); img.src = rec.data; await img.decode();
+    const draft = { tags: [], serial: it.serial, ean: it.ean };
+    aiInfo = await analyzePhoto({ img, ai: resize(img, 1024, .8) }, draft);
+    for (const k of ['name', 'desc', 'tags', 'cat', 'sub', 'brand', 'model', 'serial', 'ean', 'condition', 'value', 'link']) if (draft[k] !== undefined && draft[k] !== '' && !(Array.isArray(draft[k]) && !draft[k].length)) it[k] = draft[k];
+    if (!draft.name) it.name = '';
+  }
+  if (queue) aiInfo += `<br>Serie: noch ${queue.length} weitere zu ergänzen.`;
+  sh.close(true);
+  itemForm(it, aiInfo, queue, () => { for (const k of Object.keys(it)) delete it[k]; Object.assign(it, orig); render(); });
 }
 function codeInfo(codes) {
   if (!codes?.length) return '<br>Kein Barcode erkannt.';
@@ -534,13 +649,16 @@ function applyCodes(draft, codes) {
   }
 }
 
-function itemForm(it, aiInfo = '') {
+async function itemForm(it, aiInfo = '', queue = null, onCancel = null) {
   const isNew = !S.items.includes(it);
-  const photos = it._photos || [];
   const cats = S.meta.categories;
-  const sh = sheet(isNew ? 'Neuer Gegenstand' : 'Bearbeiten', `
+  // Bilder: neue (verarbeitet, noch nicht gespeichert) oder vorhandene aus der Datenbank
+  const entries = isNew ? (it._photos || []).map(p => ({ full: p.full, thumb: p.thumb }))
+    : (await Promise.all((it.photos || []).map(async id => { const r = await DB.get('photos', id); return r && { id, full: r.data }; }))).filter(Boolean);
+  const origIds = (it.photos || []).slice();
+  const sh = sheet(isNew ? 'Neuer Gegenstand' : it.draft ? 'Daten ergänzen' : 'Bearbeiten', `
     ${aiInfo ? `<div class="ai-box ${aiInfo.includes('data-err') ? 'err' : ''}">${aiInfo}</div>` : ''}
-    <div class="photos" id="ph">${(isNew ? photos.map(p => p.thumb) : []).map(t => `<img src="${t}">`).join('')}${isNew ? '<button class="add" id="addPh">+ Foto<br>(Typenschild, Bon)</button>' : ''}</div>
+    <div class="photos" id="ph"></div>
     <label>Name</label><input type="text" id="fName" value="${esc(it.name)}">
     <label>Beschreibung</label><textarea id="fDesc">${esc(it.desc)}</textarea>
     <label>Schlagwörter (Komma-getrennt)</label><input type="text" id="fTags" value="${esc((it.tags || []).join(', '))}">
@@ -556,35 +674,53 @@ function itemForm(it, aiInfo = '') {
       <label>Weblink (Produktseite)</label><div class="row"><input type="url" id="fLink" value="${esc(it.link)}" placeholder="https://…"><button class="btn sec" style="flex:none" id="fWeb" title="Im Web suchen">🔎</button></div>
       <label>Notizen</label><textarea id="fNotes">${esc(it.notes)}</textarea>
     </details>
-    <div class="btns"><button class="btn" id="save">Speichern</button>${isNew ? '<button class="btn sec" id="saveNext">Speichern & nächstes Foto</button>' : ''}</div>`);
+    <div class="btns"><button class="btn" id="save">${queue?.length ? 'Speichern & nächster' : 'Speichern'}</button>${isNew ? '<button class="btn sec" id="saveNext">Speichern & nächstes Foto</button>' : ''}${queue?.length ? '<button class="btn sec" id="skipQ">Überspringen</button>' : ''}</div>`, onCancel);
+  // Bildleiste: tippen = Hauptbild, × = entfernen, + = ergänzen
+  const drawPhotos = () => {
+    $('#ph', sh.el).innerHTML = entries.map((e, i) => `<div class="pwrap"><img src="${e.thumb || e.full}" data-main="${i}" alt="">${i === 0 ? '<span class="pmain">Hauptbild</span>' : ''}<button class="pdel" data-del="${i}" aria-label="Bild entfernen">×</button></div>`).join('')
+      + `<button class="add" id="addPh">+ Foto<br>${entries.length ? '(Typenschild, Bon)' : '(Kamera/Galerie)'}</button>`;
+    $$('[data-del]', sh.el).forEach(b => b.onclick = async () => { if (await confirmBox('Dieses Bild entfernen?', 'Entfernen', true)) { entries.splice(+b.dataset.del, 1); drawPhotos(); } });
+    $$('[data-main]', sh.el).forEach(im => im.onclick = () => { const i = +im.dataset.main; if (i > 0) { entries.unshift(entries.splice(i, 1)[0]); drawPhotos(); toast('Als Hauptbild gesetzt'); } });
+    $('#addPh', sh.el).onclick = async () => {
+      for (const f of await pickPhotoSource()) {
+        const p = await processPhoto(f); entries.push({ full: p.full, thumb: p.thumb }); drawPhotos();
+        try { const codes = await detectCodes(p.img); const tmp = { serial: $('#fSerial', sh.el).value }; applyCodes(tmp, codes); if (tmp.serial) $('#fSerial', sh.el).value = tmp.serial; if (tmp.ean) $('#fEan', sh.el).value = tmp.ean;
+          if (codes.length) { $('details', sh.el).open = true; toast('Erkannt: ' + codes.map(c => c.value).join(', ')); } } catch (e) {}
+      }
+    };
+  };
+  drawPhotos();
   $('#fWeb', sh.el).onclick = () => { const q = [$('#fName', sh.el).value, $('#fEan', sh.el).value].filter(Boolean).join(' ').replace(/\(OVP\)/, ''); if (q.trim()) window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank'); };
   const fillSubs = () => { $('#subList', sh.el).innerHTML = (cats[$('#fCat2', sh.el).value] || []).map(s => `<option value="${esc(s)}">`).join(''); };
   fillSubs(); $('#fCat2', sh.el).onchange = fillSubs;
   $('#scanLoc', sh.el).onclick = async () => { const c = await scanQR(); const m = c?.match(/LOC:([\w-]+)/); if (m && locById(m[1])) $('#fLoc2', sh.el).value = m[1]; else if (c) toast('Kein Standort-Code'); };
-  const addBtn = $('#addPh', sh.el);
-  if (addBtn) addBtn.onclick = async () => { const f = await pickFile(true); if (!f) return; const p = await processPhoto(f); photos.push(p); addBtn.insertAdjacentHTML('beforebegin', `<img src="${p.thumb}">`);
-    try { const codes = await detectCodes(p.img); const tmp = { serial: $('#fSerial', sh.el).value }; applyCodes(tmp, codes); if (tmp.serial) $('#fSerial', sh.el).value = tmp.serial; if (tmp.ean) $('#fEan', sh.el).value = tmp.ean;
-      if (codes.length) { $('details', sh.el).open = true; toast('Erkannt: ' + codes.map(c => c.value).join(', ')); } else toast('Kein Barcode erkannt'); } catch (e) {} };
   const doSave = async () => {
     const v = id => $(id, sh.el).value.trim();
     if (!v('#fName')) { toast('Bitte einen Namen eingeben'); return false; }
     const oldLoc = it.location;
+    if (!isNew && oldLoc !== v('#fLoc2') && !(await checkSharingMove(oldLoc, v('#fLoc2')))) return false;
     Object.assign(it, { name: v('#fName'), desc: v('#fDesc'), tags: v('#fTags').split(',').map(s => s.trim()).filter(Boolean), cat: v('#fCat2'), sub: v('#fSub'), location: v('#fLoc2'),
       brand: v('#fBrand'), model: v('#fModel'), serial: v('#fSerial'), ean: v('#fEan'), qty: Number(v('#fQty') || 1), condition: v('#fCond'), buyDate: v('#fBuy'),
       price: v('#fPrice'), value: v('#fValue'), owner: v('#fOwner2'), notes: v('#fNotes'), link: v('#fLink') });
     if (it.cat && it.sub && !cats[it.cat].includes(it.sub)) { cats[it.cat].push(it.sub); saveMeta(); }
-    if (!isNew && oldLoc !== it.location && !(await checkSharingMove(oldLoc, it.location))) return false;
-    if (isNew) {
-      it.shortId = nextShortId(); it.createdAt = Date.now(); it.photos = [];
-      for (const p of photos) { const pid = uid(); await DB.put('photos', { id: pid, data: p.full }); it.photos.push(pid); }
-      it.thumb = photos[0]?.thumb || ''; delete it._photos; hist(it, 'erfasst', 'erfasst' + (it.location ? ' in ' + locPath(it.location) : ''));
-    } else if (oldLoc !== it.location) hist(it, 'verschoben', `verschoben: ${locPath(oldLoc) || '–'} → ${locPath(it.location) || '–'}`);
-    else hist(it, 'bearbeitet', 'bearbeitet');
+    // Bilder speichern: neue anlegen, entfernte löschen, Reihenfolge übernehmen, Vorschaubild aus dem Hauptbild
+    const ids = [];
+    for (const e of entries) { if (!e.id) { e.id = uid(); await DB.put('photos', { id: e.id, data: e.full }); } ids.push(e.id); }
+    for (const id of origIds) if (!ids.includes(id)) await DB.del('photos', id);
+    const changedPhotos = ids.join() !== origIds.join();
+    it.photos = ids; it.thumb = entries[0] ? (entries[0].thumb || await thumbFromData(entries[0].full)) : ''; delete it._photos;
+    if (isNew) { it.shortId = nextShortId(); it.createdAt = Date.now(); hist(it, 'erfasst', 'erfasst' + (it.location ? ' in ' + locPath(it.location) : '') + (entries.length ? '' : ' (ohne Bild)')); }
+    else if (it.draft) hist(it, 'ergaenzt', 'Daten ergänzt');
+    else if (oldLoc !== it.location) hist(it, 'verschoben', `verschoben: ${locPath(oldLoc) || '–'} → ${locPath(it.location) || '–'}`);
+    else hist(it, 'bearbeitet', changedPhotos ? 'Bilder geändert' : 'bearbeitet');
+    delete it.draft;
     if (it.location) { S.meta.sessionLocation = { id: it.location, at: Date.now() }; saveMeta(); }
     await saveItem(it); return true;
   };
-  $('#save', sh.el).onclick = async () => { if (await doSave()) { sh.close(true); toast('Gespeichert'); render(); if (!isNew) openItem(it); } };
+  const next = () => { const n = queue.shift(); if (n) completeDraft(n, queue); else { toast('Alle ergänzt'); S.filter.status = 'aktiv'; render(); } };
+  $('#save', sh.el).onclick = async () => { if (await doSave()) { sh.close(true); toast('Gespeichert'); render(); if (queue) next(); else if (!isNew) openItem(it); } };
   const sn = $('#saveNext', sh.el); if (sn) sn.onclick = async () => { if (await doSave()) { sh.close(true); render(); capture(); } };
+  const sk = $('#skipQ', sh.el); if (sk) sk.onclick = () => { sh.close(); next(); };
 }
 async function checkSharingMove(from, to) {
   const a = locSharing(from), b = locSharing(to);
@@ -599,7 +735,7 @@ async function openItem(it) {
   const photos = await Promise.all((it.photos || []).map(id => DB.get('photos', id)));
   const loanP = personById(it.loan?.person);
   const sh = sheet(it.name, `
-    <div class="photos">${photos.filter(Boolean).map(p => `<img src="${p.data}">`).join('') || itemThumb(it)}</div>
+    <div class="photos">${photos.filter(Boolean).map(p => `<img src="${p.data}">`).join('') || `<img src="${NOIMG}" alt="Kein Bild">`}</div>
     <p>${statusBadge(it)} <span class="hint">${esc(it.shortId || '')}</span></p>
     ${it.desc ? `<p>${esc(it.desc)}</p>` : ''}
     <div>${(it.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
@@ -627,9 +763,10 @@ async function openItem(it) {
   if (it.status === 'geloescht') { A('Wiederherstellen', () => restoreItem(it), ''); A('Endgültig löschen', () => finalDelete(it), 'danger'); }
   else if (it.status === 'geliehen') { A('Zurückgegeben', () => returnBorrowed(it), ''); A('Bearbeiten', () => itemForm(it)); }
   else {
+    if (it.draft) A('✨ Daten ergänzen', () => completeDraft(it), '');
     if (it.status === 'verliehen') { A('Zurück erhalten', () => returnItem(it), ''); A('Erinnerung senden', () => sendLoanReminder(it)); A('Übergabe erneut teilen', () => shareHandover(it, 'loan')); }
     else if (!['verkauft', 'weg'].includes(it.status)) { A('Verleihen', () => lendItem(it), ''); A('Verschieben', () => moveItem(it)); A('Verkaufen', () => sellItem(it)); }
-    A('Bearbeiten', () => itemForm(it)); A('QR-Etikett', () => printLabels([it]));
+    A('Bearbeiten / Bilder', () => itemForm(it)); A('QR-Etikett', () => printLabels([it]));
     if (it.status !== 'reparatur' && it.status === 'verfuegbar') A('In Reparatur', async () => { it.status = 'reparatur'; hist(it, 'status', 'in Reparatur'); await saveItem(it); render(); });
     if (it.status === 'reparatur') A('Repariert', async () => { it.status = 'verfuegbar'; hist(it, 'status', 'zurück aus Reparatur'); await saveItem(it); render(); });
     A('Verschenkt/entsorgt', async () => { if (await confirmBox('Als verschenkt/entsorgt markieren?')) { it.status = 'weg'; hist(it, 'weg', 'verschenkt/entsorgt'); await saveItem(it); render(); } });
@@ -998,12 +1135,13 @@ function renderMehr() {
   const ai = S.meta.ai;
   $('#top').innerHTML = `<h1>Einstellungen & Sicherung</h1>`;
   $('main').innerHTML = `
+    <div class="card"><button class="btn sec" id="introBtn" style="width:100%">📖 Einführung starten</button></div>
     <div class="card"><label>Mein Name (erscheint bei Übergaben)</label><input type="text" id="me" value="${esc(S.meta.me)}"></div>
     <div class="card"><h3 style="margin-top:0">KI-Erkennung</h3>
       <p class="hint">Basis: On-Device (offline nach erstem Laden, Barcodes, grobe englische Begriffe). Optional: eigene Cloud-KI koppeln für deutsche Namen, Beschreibung, Kategorie und Anzeigentexte. Der Schlüssel bleibt auf diesem Gerät.</p>
       <label>Anbieter</label><select id="aiP"><option value="none">Nur On-Device</option><option value="anthropic">Anthropic (Claude)</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option></select>
       <label>API-Schlüssel</label><input type="password" id="aiK" value="${esc(ai.key)}" autocomplete="off">
-      <label>Modell (leer = Standard)</label><input type="text" id="aiM" value="${esc(ai.model)}" placeholder="claude-sonnet-5-5 · gemini-2.5-flash · gpt-4o-mini">
+      <label>Modell (leer = Standard)</label><input type="text" id="aiM" value="${esc(ai.model)}" placeholder="claude-sonnet-5-5 · gemini-3.5-flash-lite · gpt-4o-mini">
       <div class="btns"><button class="btn sec small" id="aiT">Verbindung testen</button></div></div>
     <div class="card"><h3 style="margin-top:0">Sicherung</h3>
       <p class="hint">Letzte Sicherung: ${S.meta.lastBackup ? new Date(S.meta.lastBackup).toLocaleString('de-DE') : 'noch nie'}</p>
@@ -1015,8 +1153,9 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
-      <p class="hint">SmolInv · Prototyp-Version 0.6 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
+      <p class="hint">SmolInv · Prototyp-Version 0.7 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
   $('#aiP').value = ai.provider;
+  $('#introBtn').onclick = startIntro;
   const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
   ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
   $('#me').onchange = e => { S.meta.me = e.target.value.trim() || 'Ich'; saveMeta(); };
@@ -1113,15 +1252,72 @@ async function loadDemo() {
   render(); toast('Beispieldaten geladen');
 }
 
+// ---------- Einführung (Intro-Tour) ----------
+const GUIDE_URL = 'https://github.com/semock001/SmolInv/blob/main/ANLEITUNG.md';
+const INTRO = [
+  { t: 'Willkommen bei SmolInv', x: 'Hier inventarisierst du deinen Kram: fotografieren, wiederfinden, verleihen, verkaufen. Alles bleibt auf deinem Handy, gesichert wird in dein eigenes Google Drive.<br><br>Die Tour zeigt dir die wichtigsten Knöpfe.' },
+  { sel: '#fab', t: 'Foto aufnehmen', x: 'Der wichtigste Knopf: Gegenstand fotografieren. Die KI schlägt Name, Beschreibung, Schlagwörter, Kategorie und Standort vor, du bestätigst nur noch.' },
+  { sel: '#fabPlus', t: 'Weitere Wege', x: '<b>Serienmodus:</b> viele Fotos am Stück, die Daten ergänzt du später – einzeln oder alle nacheinander.<br><b>Galerie:</b> vorhandene Bilder übernehmen.<br><b>Ohne Bild:</b> Gegenstand nur mit Text anlegen.' },
+  { sel: '#q', t: 'Suchen', x: 'Sucht in Name, Beschreibung, Schlagwörtern, Ort, Seriennummer und mehr.' },
+  { sel: '#scan', t: 'Codes scannen', x: 'Scannt QR-Etiketten von Gegenständen und Kisten, Barcodes und Übergabe-Codes anderer SmolInv-Nutzer.' },
+  { sel: '#stChips', t: 'Status-Filter', x: 'Bestand, Verliehen, Zum Verkauf, Papierkorb … und „Zu ergänzen“ für Fotos aus dem Serienmodus. Weitere Filter und die Sortierung stecken hinter ⚙.' },
+  { sel: 'nav [data-v=orte]', t: 'Orte & Freigaben', x: 'Wohnung › Keller › Regal › Kiste. Mit GPS ordnet die App neue Fotos automatisch zu. Orte lassen sich teilen, z. B. mit Partnerin oder Kollegen, und als QR-Etikett drucken.' },
+  { sel: 'nav [data-v=leihe]', t: 'Verleih', x: 'Wer hat was? Beim Verleihen schickst du einen Link per WhatsApp oder – wenn die andere Person SmolInv nicht hat – einen Kalendertermin mit dem Rückgabedatum.' },
+  { sel: 'nav [data-v=erinnerungen]', t: 'Termine', x: 'Rückgaben und Erinnerungen mit freiem Betreff, z. B. Prüfung, Wartung, Garantie endet.' },
+  { sel: 'nav [data-v=mehr]', t: 'Mehr', x: 'Einstellungen, KI-Anbindung, Sicherung, Export und diese Einführung.' },
+  { t: 'KI kostenlos einrichten', x: `Ohne KI erkennt die App nur Barcodes. Mit Google Gemini bekommst du deutsche Namen, Beschreibungen und Kategorien – kostenlos:
+      <ol style="padding-left:20px;margin:8px 0">
+        <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a> öffnen und mit deinem Google-Konto anmelden.</li>
+        <li><b>„Get API key“ → „Create API key“</b> wählen und den Schlüssel kopieren.</li>
+        <li>In SmolInv unter <b>Mehr → KI-Erkennung</b> den Anbieter <b>Google Gemini</b> wählen und den Schlüssel einfügen.</li>
+        <li>Modell leer lassen – dann wird <b>gemini-3.5-flash-lite</b> genutzt – und <b>„Verbindung testen“</b> tippen.</li>
+      </ol>
+      <span class="hint">Im kostenlosen Tarif gilt ein Tageslimit, und Google darf die Fotos zur Verbesserung seiner Produkte nutzen. Der Schlüssel bleibt auf deinem Handy.</span>`, btn: ['Jetzt einrichten', () => { S.view = 'mehr'; render(); setTimeout(() => $('#aiP')?.focus(), 100); }] },
+  { t: 'Daten sichern', x: `Deine Daten liegen nur auf diesem Handy. Sichere sie regelmäßig unter <b>Mehr → Sicherung</b>:
+      <ul style="padding-left:20px;margin:8px 0">
+        <li><b>Sicherungsdatei speichern:</b> eine Datei inkl. Fotos – z. B. über „Teilen“ in Google Drive ablegen.</li>
+        <li><b>Automatisch auf Google Drive:</b> einmalig eine Google-Client-ID eintragen (ca. 10 Minuten, <a href="${GUIDE_URL}" target="_blank" rel="noopener">Anleitung</a>). Danach sichert die App beim Öffnen, wenn die letzte Sicherung älter als einen Tag ist.</li>
+        <li><b>Sicherung einspielen:</b> nach Handywechsel oder Neuinstallation.</li>
+      </ul>`, btn: ['Zur Sicherung', () => { S.view = 'mehr'; render(); setTimeout(() => $('#bFile')?.scrollIntoView({ block: 'center' }), 100); }] },
+  { t: 'Los geht’s!', x: 'Tippe auf 📷 und fotografiere deinen ersten Gegenstand.<br><br>Die Einführung findest du jederzeit wieder unter <b>Mehr → Einführung starten</b>.' },
+];
+function startIntro() {
+  $('#intro')?.remove(); $$('.sheet-bg').forEach(e => e.remove()); document.body.style.overflow = '';
+  S.view = 'inventar'; render(); window.scrollTo(0, 0);
+  let i = 0;
+  const ov = document.createElement('div'); ov.id = 'intro'; document.body.appendChild(ov);
+  const close = () => { if ($('#iNo', ov)?.checked) { S.meta.introDone = true; saveMeta(); } ov.remove(); window.removeEventListener('resize', draw); };
+  function draw() {
+    const st = INTRO[i], el = st.sel && $(st.sel);
+    const r = el?.getBoundingClientRect(), pad = 6;
+    const spot = r ? `<div class="i-spot" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px"></div>` : '<div class="i-dim"></div>';
+    const below = r && r.top < innerHeight / 2;
+    const noChecked = $('#iNo', ov)?.checked ?? !!S.meta.introDone;
+    ov.innerHTML = spot + `<div class="i-card" style="${r ? (below ? `top:${Math.min(r.bottom + 14, innerHeight - 330)}px` : `bottom:${Math.max(innerHeight - r.top + 14, 12)}px`) : 'top:50%;transform:translateY(-50%)'}">
+      <div class="i-step">${i + 1} / ${INTRO.length}</div><h3>${st.t}</h3><div class="i-text">${st.x}</div>
+      ${st.btn ? `<button class="btn sec small" id="iAct" style="margin-top:8px">${st.btn[0]}</button>` : ''}
+      <label class="i-no"><input type="checkbox" id="iNo" ${noChecked ? 'checked' : ''}> Beim Start nicht mehr anzeigen</label>
+      <div class="btns" style="margin-top:6px"><button class="btn sec small" id="iSkip">Schließen</button><span style="flex:1"></span>
+        ${i ? '<button class="btn sec small" id="iBack">Zurück</button>' : ''}<button class="btn small" id="iNext">${i < INTRO.length - 1 ? 'Weiter' : 'Fertig'}</button></div></div>`;
+    $('#iNext', ov).onclick = () => { if (i < INTRO.length - 1) { i++; draw(); } else close(); };
+    const bk = $('#iBack', ov); if (bk) bk.onclick = () => { i--; draw(); };
+    $('#iSkip', ov).onclick = close;
+    const ac = $('#iAct', ov); if (ac) ac.onclick = () => { close(); st.btn[1](); };
+  }
+  window.addEventListener('resize', draw); draw();
+}
+
 // ---------- Start ----------
 async function init() {
-  document.body.innerHTML = `<header class="top" id="top"></header><main></main><button class="fab" id="fab" aria-label="Foto aufnehmen">📷</button><nav class="bottom"></nav><div id="print"></div>`;
+  document.body.innerHTML = `<header class="top" id="top"></header><main></main><button class="fab-mini" id="fabPlus" aria-label="Weitere Erfassungswege">+</button><button class="fab" id="fab" aria-label="Foto aufnehmen">📷</button><nav class="bottom"></nav><div id="print"></div>`;
   await load();
   let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
   if (framed) document.body.insertAdjacentHTML('afterbegin', `<div style="background:var(--warn-bg);color:var(--warn);font-size:13px;padding:8px 14px">Vorschau: Fotos über die Dateiauswahl gehen. Live-Scan, GPS, Downloads, WhatsApp und KI funktionieren nur in der installierten Version.</div>`);
   $('#fab').onclick = () => capture(S.filter.loc && S.view === 'inventar' ? { location: S.filter.loc } : {});
+  $('#fabPlus').onclick = addMenu;
   render();
   const h = location.hash; let m;
+  if (!/^#[hr]=/.test(h) && !S.meta.introDone) setTimeout(startIntro, 400);
   if ((m = h.match(/^#h=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveHandover(m[1]); }
   else if ((m = h.match(/^#r=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveReturn(m[1]); }
   if (S.meta.autoBackup && S.meta.gClientId && (!S.meta.lastBackup || Date.now() - S.meta.lastBackup > 864e5) && S.items.length) setTimeout(() => driveBackup(false), 3000);

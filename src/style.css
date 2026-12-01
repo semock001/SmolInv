@@ -95,3 +95,23 @@ h3{font-size:15px;margin:16px 0 6px}
 .label svg{width:26mm;height:26mm;flex:none}
 a{color:var(--accent)}
 .brand img{width:28px;height:28px;image-rendering:pixelated;border-radius:6px}
+
+.fab-mini{position:fixed;right:28px;bottom:156px;width:42px;height:42px;border-radius:50%;background:var(--card);color:var(--accent);border:2px solid var(--accent);font-size:26px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:31}
+.st-entwurf{background:#fff0c2;color:#7a5a00}
+@media (prefers-color-scheme:dark){.st-entwurf{background:#3d3214;color:#f3cf6b}}
+.pwrap{position:relative;flex:none}
+.pwrap img{height:150px;border-radius:12px;object-fit:cover;display:block}
+.pdel{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1}
+.pmain{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:6px;padding:2px 6px}
+.btn small{font-weight:400;opacity:.8;font-size:12px}
+
+#intro{position:fixed;inset:0;z-index:200}
+.i-dim{position:fixed;inset:0;background:rgba(0,0,0,.72)}
+.i-spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.72);outline:3px solid #f2c230;outline-offset:2px;animation:ipulse 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes ipulse{50%{outline-color:rgba(242,194,48,.35)}}
+@media (prefers-reduced-motion:reduce){.i-spot{animation:none}}
+.i-card{position:fixed;left:12px;right:12px;max-width:520px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.4);max-height:70vh;overflow:auto}
+.i-card h3{margin:2px 0 6px;font-size:18px}
+.i-step{font-size:12px;color:var(--muted)}
+.i-text{font-size:15px;line-height:1.45}
+.i-no{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
