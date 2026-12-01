@@ -10,6 +10,7 @@ html=f'''<!DOCTYPE html>
 <style>{(s/'style.css').read_text()}</style></head>
 <body><p style="padding:20px">Lädt …</p>
 <script>{qr}</script>
+<script>{(s/'config.js').read_text()}</script>
 <script>{(s/'app.js').read_text()}</script>
 </body></html>'''
 (d/'index.html').write_text(html)

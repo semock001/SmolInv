@@ -22,8 +22,58 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayISO = () => new Date().toISOString().slice(0, 10);
-const fmtDate = d => d ? new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('de-DE') : '';
-const fmtEUR = n => (n || n === 0) && n !== '' ? Number(n).toLocaleString('de-DE', {style:'currency', currency:'EUR'}) : '';
+// ---------- Sprache, Datum, Zeit ----------
+// Übersetzung: Schlüssel ist der deutsche Originaltext. Sprachdateien liegen in i18n/<code>.json (siehe i18n/README.md).
+const I18N = { lang: 'de', locale: 'de-DE', dir: 'ltr', dict: null, pats: [], langs: [{ code: 'de', name: 'Deutsch' }] };
+function t(s, ...a) { let r = (I18N.dict && I18N.dict[s]) || s; return a.length ? r.replace(/\{(\d+)\}/g, (m, i) => a[i] ?? '') : r; }
+function trText(s) {
+  if (!I18N.dict) return s; const k = s.trim(); if (!k || k.length > 2000) return s;
+  const v = I18N.dict[k]; if (v !== undefined) return s.replace(k, v);
+  for (const [re, tpl] of I18N.pats) { const m = k.match(re); if (m) return s.replace(k, tpl.replace(/\{(\d+)\}/g, (x, i) => trText(m[+i + 1] ?? ''))); }
+  return s;
+}
+const TR_ATTRS = ['placeholder', 'title', 'aria-label'];
+function translateTree(root) {
+  if (!I18N.dict || !root) return;
+  if (root.nodeType === 3) { if (!root.parentElement?.closest('[data-nt],script,style,textarea')) { const n = trText(root.data); if (n !== root.data) root.data = n; } return; }
+  if (root.nodeType !== 1 || root.closest?.('[data-nt]')) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: n => n.nodeType === 1 && n.matches('script,style,textarea,[data-nt]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  let n = root;
+  do {
+    if (n.nodeType === 3) { const x = trText(n.data); if (x !== n.data) n.data = x; }
+    else for (const a of TR_ATTRS) if (n.hasAttribute?.(a)) { const v = n.getAttribute(a), x = trText(v); if (x !== v) n.setAttribute(a, x); }
+  } while ((n = w.nextNode()));
+}
+let trObserver = null;
+function startTranslator() {
+  trObserver?.disconnect(); if (!I18N.dict) return;
+  trObserver = new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') translateTree(m.target); else m.addedNodes.forEach(translateTree); } });
+  trObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+  translateTree(document.body);
+}
+async function loadLanguage() {
+  try { const r = await fetch('i18n/languages.json'); if (r.ok) I18N.langs = await r.json(); } catch (e) {}
+  const pref = S.meta.lang || 'system';
+  const sys = (navigator.languages || [navigator.language || 'de']).map(l => l.toLowerCase().split('-')[0]);
+  const code = pref !== 'system' ? pref : (sys.find(c => I18N.langs.some(l => l.code === c)) || 'en');
+  I18N.lang = code; I18N.dict = null; I18N.pats = [];
+  const info = I18N.langs.find(l => l.code === code) || {};
+  I18N.locale = pref === 'system' && navigator.language?.toLowerCase().startsWith(code) ? navigator.language : (info.locale || code);
+  I18N.dir = info.dir || 'ltr';
+  if (code !== 'de') {
+    try {
+      const j = await (await fetch(`i18n/${code}.json`)).json();
+      I18N.dict = j.strings || {};
+      const esc = x => x.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+      I18N.pats = Object.entries(j.patterns || {}).map(([k, v]) => [new RegExp('^' + esc(k).replace(/\{(\d+)\}/g, '([\\s\\S]*?)') + '$'), v]);
+    } catch (e) { console.warn('Sprachdatei fehlt', code, e); }
+  }
+  document.documentElement.lang = code; document.documentElement.dir = I18N.dir;
+}
+const timeOpts = () => ({ ...(S.meta.hour12 === '12' ? { hour12: true } : S.meta.hour12 === '24' ? { hour12: false } : {}), ...(S.meta.tz && S.meta.tz !== 'system' ? { timeZone: S.meta.tz } : {}) });
+const fmtDate = d => d ? new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(I18N.locale, d.length === 10 ? {} : timeOpts()) : '';
+const fmtDateTime = d => d ? new Date(d).toLocaleString(I18N.locale, { dateStyle: 'medium', timeStyle: 'short', ...timeOpts() }) : '';
+const fmtEUR = n => (n || n === 0) && n !== '' ? Number(n).toLocaleString(I18N.locale, { style: 'currency', currency: S.meta.currency || 'EUR' }) : '';
 const addMonths = (iso, m) => { const d = new Date(iso + 'T12:00:00'); d.setMonth(d.getMonth() + Number(m)); return d.toISOString().slice(0, 10); };
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
 function toast(msg, ms = 2600) {
@@ -48,7 +98,7 @@ function firstName(name) {
   const w = n.trim().split(/\s+/).filter(x => !/^(herr|frau|hr\.?|fr\.?|dr\.?|prof\.?|dipl\.?.*|ing\.?)$/i.test(x));
   return w[0] || '';
 }
-const greet = p => 'Hallo' + (firstName(p?.name) ? ' ' + firstName(p.name) : '');
+const greet = p => firstName(p?.name) ? t('Hallo {0}', firstName(p.name)) : t('Hallo');
 const shortHid = id => String(id).replace(/-/g, '').slice(0, 10);
 const b64u = { enc: s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
                dec: s => decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))) };
@@ -83,7 +133,7 @@ const DB = {
 // ---------- State ----------
 const S = {
   items: [], locations: [], persons: [],
-  meta: { id: 'meta', me: 'Ich', counter: 0, ai: { provider: 'none', key: '', model: '' }, gClientId: '', lastBackup: null,
+  meta: { id: 'meta', me: 'Ich', counter: 0, ai: { provider: 'none', key: '', model: '' }, gClientId: '', dbxKey: '', cloud: { provider: 'none' }, lang: 'system', hour12: 'system', tz: 'system', currency: 'EUR', lastBackup: null,
           categories: null, sessionLocation: null, autoBackup: true },
   view: 'inventar', layout: 'list',
   filter: { q: '', status: 'aktiv', cat: '', loc: '', person: '', owner: '', sort: 'neu' },
@@ -147,9 +197,10 @@ function locSharing(id) {
 }
 function sharingLabel(id) {
   const s = locSharing(id);
-  if (s.mode === 'persoenlich') return 'persönlich';
+  if (s.mode === 'persoenlich') return t('persönlich');
   const names = (s.members || []).map(m => personById(m.person)?.name).filter(Boolean);
-  return (s.mode === 'spielwiese' ? 'Spielwiese' : 'geteilt') + (names.length ? ' mit ' + names.join(', ') : '');
+  const base = t(s.mode === 'spielwiese' ? 'Spielwiese' : 'geteilt');
+  return names.length ? t('{0} mit {1}', base, names.join(', ')) : base;
 }
 function itemOwners(it) {
   if (it.owner) return [personById(it.owner)?.name || '?'];
@@ -201,6 +252,7 @@ async function processPhoto(file) {
 }
 
 // ---------- KI ----------
+function outLangNote() { const n = I18N.langs.find(l => l.code === I18N.lang)?.english || 'German'; return `Write name, beschreibung and schlagwoerter in ${n}.`; }
 const AI = {
   mobilenet: null,
   async onDevice(img) {
@@ -223,6 +275,7 @@ const AI = {
   prompt() {
     const cats = Object.entries(S.meta.categories).map(([k, v]) => k + ': ' + v.join(', ')).join('\n');
     return `Du inventarisierst Gegenstände für eine private Inventar-App. Erfasst wird immer das PRODUKT, nicht das Foto.
+${outLangNote()} Haupt- und Unterkategorie aber immer exakt wie in der Liste unten (deutsch, unverändert).
 
 Regeln:
 - Ist der Gegenstand in seiner Verpackung (Karton, Blister, Dose, Folie), beschreibe das enthaltene Produkt so, als läge es ausgepackt vor. Hänge an den Namen nur " (OVP)" an und setze "ovp": true. Beschreibe NICHT die Verpackung selbst (Farben, Muster, Illustrationen, Form).
@@ -362,7 +415,7 @@ async function scanQR() {
       video.srcObject = stream; await video.play();
       const tick = async () => { if (done) return; if (video.videoWidth) { const r = await detectCodes(video, true); if (r[0]) return finish(r[0].value); } timer = setTimeout(tick, 300); };
       tick();
-    } catch (e) { $('.hint', sh.el).textContent = 'Kamera nicht verfügbar: ' + e.message; }
+    } catch (e) { $('.hint', sh.el).textContent = t('Kamera nicht verfügbar: {0}', e.message); }
   });
 }
 function pickFile(capture = true, accept = 'image/*') {
@@ -490,7 +543,7 @@ function renderInventar() {
     <div class="chips" id="stChips">${[...(nDrafts() ? [['entwurf', `Zu ergänzen (${nDrafts()})`]] : []), ['aktiv', 'Bestand'], ['verliehen', 'Verliehen'], ['verkauf', 'Zum Verkauf'], ['reparatur', 'Reparatur'], ['geliehen', 'Geliehen'], ['verkauft', 'Verkauft'], ['alle', 'Alle'], ['geloescht', 'Papierkorb']]
       .map(([k, l]) => `<button class="chip ${f.status === k ? 'on' : ''}" data-st="${k}">${l}</button>`).join('')}</div>
     <div id="fBox" style="display:${S.showFilters ? 'block' : 'none'}"><div class="row" style="margin-top:6px">
-      <select id="fCat"><option value="">Alle Kategorien</option>${Object.keys(S.meta.categories).map(c => `<option ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select id="fCat"><option value="">Alle Kategorien</option>${Object.keys(S.meta.categories).map(c => `<option value="${esc(c)}" ${c === f.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <select id="fLoc">${locOptions(f.loc, true, 'Alle Orte')}</select></div>
     <div class="row" style="margin-top:6px">
       <select id="fOwner"><option value="">Alle Besitzverhältnisse</option><option value="meine" ${f.owner === 'meine' ? 'selected' : ''}>Nur persönliche</option><option value="geteilt" ${f.owner === 'geteilt' ? 'selected' : ''}>Nur geteilte</option></select>
@@ -510,16 +563,18 @@ function drawList() {
   const items = filteredItems(); const m = $('main');
   if (!S.items.length) { m.innerHTML = `<div class="empty"><p style="font-size:42px;margin:0">📷</p><p>Noch nichts erfasst.<br>Tippe auf <b>📷</b> und fotografiere deinen ersten Gegenstand – oder auf <b>+</b> für Serienmodus, Galerie oder ohne Bild.</p><button class="btn sec" id="demo">Beispieldaten laden</button></div>`; $('#demo').onclick = loadDemo; return; }
   if (!items.length) { m.innerHTML = `<div class="empty">Keine Treffer.</div>`; return; }
-  const head = S.filter.status === 'entwurf' ? `<div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:1">${items.length} Gegenstände warten auf ihre Daten.</div><button class="btn" id="dq">✨ Alle nacheinander ergänzen</button></div>` : '';
+  const due = S.backupDue ? `<div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:1">☁ Sicherung fällig (${esc(CLOUD_NAMES[S.meta.cloud?.provider] || '')})</div><button class="btn small" id="dueBtn">Jetzt sichern</button></div>` : '';
+  const head = due + (S.filter.status === 'entwurf' ? `<div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:1">${items.length} Gegenstände warten auf ihre Daten.</div><button class="btn" id="dq">✨ Alle nacheinander ergänzen</button></div>` : '');
   if (S.layout === 'grid') {
     m.innerHTML = head + `<div class="grid">${items.map(it => `<div class="tile" data-id="${it.id}"><img src="${thumbSrc(it)}" alt=""><div class="t">${esc(it.name)}</div></div>`).join('')}</div>`;
   } else {
     m.innerHTML = head + `<div class="list">${items.map(it => `<div class="item" data-id="${it.id}">${itemThumb(it)}<div class="meta"><div class="name">${esc(it.name)}</div>
-      <div class="info">${esc(locPath(it.location) || 'ohne Standort')}${it.status === 'verliehen' ? ' · an ' + esc(personById(it.loan?.person)?.name || '?') + (it.loan?.due ? ' bis ' + fmtDate(it.loan.due) : '') : ''}${it.status === 'geliehen' ? ' · von ' + esc(it.borrowedFrom?.name || '?') + (it.borrowedFrom?.due ? ' bis ' + fmtDate(it.borrowedFrom.due) : '') : ''}</div>
-      <div class="info">${esc([it.cat, it.sub].filter(Boolean).join(' › '))}${locSharing(it.location).mode !== 'persoenlich' ? ' · 👥' : ''}</div></div>${statusBadge(it)}</div>`).join('')}</div>`;
+      <div class="info">${esc(locPath(it.location) || 'ohne Standort')}${it.status === 'verliehen' ? ' · ' + esc(it.loan?.due ? t('an {0} bis {1}', personById(it.loan?.person)?.name || '?', fmtDate(it.loan.due)) : t('an {0}', personById(it.loan?.person)?.name || '?')) : ''}${it.status === 'geliehen' ? ' · ' + esc(it.borrowedFrom?.due ? t('von {0} bis {1}', it.borrowedFrom?.name || '?', fmtDate(it.borrowedFrom.due)) : t('von {0}', it.borrowedFrom?.name || '?')) : ''}</div>
+      <div class="info"><span>${esc(t(it.cat || ''))}</span>${it.sub ? ' › <span>' + esc(t(it.sub)) + '</span>' : ''}${locSharing(it.location).mode !== 'persoenlich' ? ' · <span data-nt>👥</span>' : ''}</div></div>${statusBadge(it)}</div>`).join('')}</div>`;
   }
   $$('[data-id]', m).forEach(el => el.onclick = () => openItem(S.items.find(i => i.id === el.dataset.id)));
   const dq = $('#dq', m); if (dq) dq.onclick = startDraftQueue;
+  const db = $('#dueBtn', m); if (db) db.onclick = () => runBackup(true);
 }
 
 // ---------- Erfassen ----------
@@ -533,7 +588,7 @@ async function analyzePhoto(ph, draft) {
         brand: r.marke || '', model: [r.modell, r.variante].filter(Boolean).join(' – '), serial: r.seriennummer || draft.serial || '', condition: r.ovp ? 'neu' : (r.zustand || ''), value: r.zeitwert_eur ?? '',
         link: /^https?:\/\//.test(r.link || '') ? r.link : '' });
       if (r.ovp && !draft.tags.includes('OVP')) draft.tags.push('OVP');
-      aiInfo = `✨ Vorschlag von ${({ anthropic: 'Claude', gemini: 'Gemini', openai: 'OpenAI' })[S.meta.ai.provider]}${r.sicherheit != null ? ' · Sicherheit ' + Math.round(r.sicherheit * 100) + ' %' : ''}`;
+      aiInfo = `✨ Vorschlag von ${({ anthropic: 'Claude', gemini: 'Gemini', openai: 'OpenAI' })[S.meta.ai.provider]}${r.sicherheit != null ? ' · ' + t('Sicherheit {0} %', Math.round(r.sicherheit * 100)) : ''}`;
       const codes = await detectCodes(ph.img).catch(() => []);
       applyCodes(draft, codes); aiInfo += codeInfo(codes);
     } else throw new Error('nocloud');
@@ -674,13 +729,13 @@ async function itemForm(it, aiInfo = '', queue = null, onCancel = null) {
     <label>Name</label><input type="text" id="fName" value="${esc(it.name)}">
     <label>Beschreibung</label><textarea id="fDesc">${esc(it.desc)}</textarea>
     <label>Schlagwörter (Komma-getrennt)</label><input type="text" id="fTags" value="${esc((it.tags || []).join(', '))}">
-    <div class="row"><div><label>Hauptkategorie</label><select id="fCat2"><option value="">– wählen –</option>${Object.keys(cats).map(c => `<option ${c === it.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="row"><div><label>Hauptkategorie</label><select id="fCat2"><option value="">– wählen –</option>${Object.keys(cats).map(c => `<option value="${esc(c)}" ${c === it.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
       <div><label>Unterkategorie</label><input type="text" id="fSub" list="subList" value="${esc(it.sub)}"><datalist id="subList"></datalist></div></div>
     <label>Standort</label><div class="row"><select id="fLoc2">${locOptions(it.location)}</select><button class="btn sec" style="flex:none" id="scanLoc" title="Kiste/Raum scannen">⌗</button></div>
     <details ${!isNew || it.ean || it.serial || it.brand ? 'open' : ''}><summary style="margin-top:12px;color:var(--muted)">Weitere Angaben</summary>
       <div class="row"><div><label>Marke</label><input type="text" id="fBrand" value="${esc(it.brand)}"></div><div><label>Modell</label><input type="text" id="fModel" value="${esc(it.model)}"></div></div>
       <div class="row"><div><label>Seriennummer</label><input type="text" id="fSerial" value="${esc(it.serial)}"></div><div><label>EAN</label><input type="text" id="fEan" value="${esc(it.ean)}"></div></div>
-      <div class="row"><div><label>Menge</label><input type="number" id="fQty" value="${esc(it.qty || 1)}" min="0"></div><div><label>Zustand</label><select id="fCond">${['', 'neu', 'gut', 'gebraucht', 'defekt'].map(c => `<option ${c === it.condition ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
+      <div class="row"><div><label>Menge</label><input type="number" id="fQty" value="${esc(it.qty || 1)}" min="0"></div><div><label>Zustand</label><select id="fCond">${['', 'neu', 'gut', 'gebraucht', 'defekt'].map(c => `<option value="${c}" ${c === it.condition ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div>
       <div class="row"><div><label>Kaufdatum</label><input type="date" id="fBuy" value="${esc(it.buyDate)}"></div><div><label>Kaufpreis €</label><input type="number" id="fPrice" step="0.01" value="${esc(it.price)}"></div></div>
       <div class="row"><div><label>Zeitwert €</label><input type="number" id="fValue" step="0.01" value="${esc(it.value)}"></div><div><label>Abweichender Besitzer</label><select id="fOwner2">${personOptions(it.owner, '– wie Standort –')}</select></div></div>
       <label>Weblink (Produktseite)</label><div class="row"><input type="url" id="fLink" value="${esc(it.link)}" placeholder="https://…"><button class="btn sec" style="flex:none" id="fWeb" title="Im Web suchen">🔎</button></div>
@@ -760,16 +815,16 @@ async function openItem(it) {
       ${it.serial ? `<dt>Seriennr.</dt><dd>${esc(it.serial)}</dd>` : ''}${it.ean ? `<dt>EAN</dt><dd>${esc(it.ean)}</dd>` : ''}
       ${it.qty > 1 ? `<dt>Menge</dt><dd>${it.qty}</dd>` : ''}${it.condition ? `<dt>Zustand</dt><dd>${esc(it.condition)}</dd>` : ''}
       ${it.price ? `<dt>Kaufpreis</dt><dd>${fmtEUR(it.price)}${it.buyDate ? ' am ' + fmtDate(it.buyDate) : ''}</dd>` : ''}${it.value ? `<dt>Zeitwert</dt><dd>${fmtEUR(it.value)}</dd>` : ''}
-      ${it.status === 'verliehen' ? `<dt>Verliehen an</dt><dd>${esc(loanP?.name || '?')} seit ${fmtDate(it.loan.since)}${it.loan.due ? ', zurück bis ' + fmtDate(it.loan.due) : ''}${it.loan.confirmed ? ' ✔ bestätigt' : ''}</dd>` : ''}
-      ${it.status === 'geliehen' ? `<dt>Geliehen von</dt><dd>${esc(it.borrowedFrom?.name)}${it.borrowedFrom?.due ? ', zurück bis ' + fmtDate(it.borrowedFrom.due) : ''}</dd>` : ''}
-      ${it.status === 'verkauft' ? `<dt>Verkauft</dt><dd>${fmtEUR(it.sale?.price)} an ${esc(personById(it.sale?.buyer)?.name || it.sale?.buyerName || '–')}, ${fmtDate(it.sale?.date)}</dd>` : ''}
+      ${it.status === 'verliehen' ? `<dt>Verliehen an</dt><dd>${esc(loanP?.name || '?')} ${esc(t('seit {0}', fmtDate(it.loan.since)))}${it.loan.due ? ', ' + esc(t('zurück bis {0}', fmtDate(it.loan.due))) : ''}${it.loan.confirmed ? ' ✔ ' + t('bestätigt') : ''}</dd>` : ''}
+      ${it.status === 'geliehen' ? `<dt>Geliehen von</dt><dd>${esc(it.borrowedFrom?.name)}${it.borrowedFrom?.due ? ', ' + esc(t('zurück bis {0}', fmtDate(it.borrowedFrom.due))) : ''}</dd>` : ''}
+      ${it.status === 'verkauft' ? `<dt>Verkauft</dt><dd>${fmtEUR(it.sale?.price)} <span>an</span> ${esc(personById(it.sale?.buyer)?.name || it.sale?.buyerName || '–')}, ${fmtDate(it.sale?.date)}</dd>` : ''}
       ${it.notes ? `<dt>Notizen</dt><dd>${esc(it.notes)}</dd>` : ''}
       <dt>Web</dt><dd>${/^https?:\/\//.test(it.link || '') ? `<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a> · ` : ''}<a href="https://www.google.com/search?q=${encodeURIComponent([it.name.replace(/\(OVP\)/, ''), it.ean].filter(Boolean).join(' '))}" target="_blank" rel="noopener">Im Web suchen</a></dd>
     </dl>
     <div class="btns" id="acts"></div>
     <div class="section-title"><h3>Erinnerungen</h3><button class="btn sec small" id="addRem">+ Erinnerung</button></div>
     <div id="rems">${(it.reminders || []).length ? it.reminders.map(r => `<div class="card" style="padding:8px 10px">${esc(r.subject)} · <b class="${r.date < todayISO() ? 'overdue' : ''}">${fmtDate(r.date)}</b>${r.repeat ? ` · alle ${r.repeat} Mon.` : ''}</div>`).join('') : '<p class="hint">Keine. Z. B. Prüfung, Wartung, Garantie endet.</p>'}</div>
-    <h3>Verlauf</h3><div class="hist">${(it.history || []).slice().reverse().map(h => `<div>${new Date(h.at).toLocaleDateString('de-DE')} – ${esc(h.text)}</div>`).join('')}</div>`);
+    <h3>Verlauf</h3><div class="hist">${(it.history || []).slice().reverse().map(h => `<div>${esc(fmtDateTime(h.at))} – <span data-nt>${esc(h.text)}</span></div>`).join('')}</div>`);
   const acts = $('#acts', sh.el);
   const A = (label, fn, cls = 'sec') => { const b = document.createElement('button'); b.className = 'btn small ' + cls; b.textContent = label; b.onclick = () => { sh.close(true); fn(); }; acts.appendChild(b); };
   if (it.status === 'geloescht') { A('Wiederherstellen', () => restoreItem(it), ''); A('Endgültig löschen', () => finalDelete(it), 'danger'); }
@@ -849,7 +904,7 @@ function lendItem(it) {
   };
 }
 async function returnItem(it) {
-  const sh = sheet('Zurück erhalten', `<p>${esc(it.name)} von ${esc(personById(it.loan?.person)?.name || '?')}</p>
+  const sh = sheet('Zurück erhalten', `<p>${esc(it.name)} <span>von</span> ${esc(personById(it.loan?.person)?.name || '?')}</p>
     <label>Zurück an Standort</label><select id="rLoc">${locOptions(it.loan?.prevLocation || it.location)}</select>
     <label><input type="checkbox" id="rPhoto"> Rückgabefoto aufnehmen</label><div class="btns"><button class="btn" id="rOk">Bestätigen</button></div>`);
   $('#rOk', sh.el).onclick = async () => {
@@ -860,7 +915,7 @@ async function returnItem(it) {
 }
 function sellItem(it) {
   const sh = sheet('Verkaufen', `<p><b>${esc(it.name)}</b></p>
-    <div class="row"><div><label>Preis €</label><input type="number" step="0.01" id="sP" value="${esc(it.value || '')}"></div><div><label>Kanal</label><select id="sC"><option>privat</option><option>Kleinanzeigen</option><option>eBay</option><option>Flohmarkt</option><option>sonstiges</option></select></div></div>
+    <div class="row"><div><label>Preis €</label><input type="number" step="0.01" id="sP" value="${esc(it.value || '')}"></div><div><label>Kanal</label><select id="sC"><option value="privat">privat</option><option value="Kleinanzeigen">Kleinanzeigen</option><option value="eBay">eBay</option><option value="Flohmarkt">Flohmarkt</option><option value="sonstiges">sonstiges</option></select></div></div>
     <label>Käufer</label><div class="row"><select id="sB">${personOptions('', '– unbekannt / später –')}</select><button class="btn sec" style="flex:none" id="sNew">+ Person</button></div>
     <div class="btns"><button class="btn sec" id="sAd">✨ Anzeigentext erstellen</button><button class="btn sec" id="sMark">Nur als „zum Verkauf“ markieren</button></div>
     <textarea id="sText" style="margin-top:8px;display:none"></textarea>
@@ -868,10 +923,10 @@ function sellItem(it) {
   $('#sNew', sh.el).onclick = async () => { const p = await pickOrCreatePerson(); if (p) $('#sB', sh.el).innerHTML = personOptions(p.id, '– unbekannt / später –'); };
   $('#sAd', sh.el).onclick = async () => {
     const ta = $('#sText', sh.el); ta.style.display = 'block';
-    const base = `${it.name}\n${it.desc || ''}\n${[it.brand, it.model].filter(Boolean).join(' ')}${it.condition ? '\nZustand: ' + it.condition : ''}`;
-    if (!AI.hasCloud) { ta.value = `${it.name} zu verkaufen\n\n${it.desc || ''}\n${it.condition ? 'Zustand: ' + it.condition + '\n' : ''}Preis: ${fmtEUR($('#sP', sh.el).value) || 'VB'}\nPrivatverkauf, keine Garantie oder Rücknahme.`; toast('Vorlage ohne KI – Cloud-KI unter „Mehr“ koppeln'); return; }
+    const base = `${it.name}\n${it.desc || ''}\n${[it.brand, it.model].filter(Boolean).join(' ')}${it.condition ? '\n' + t('Zustand') + ': ' + t(it.condition) : ''}`;
+    if (!AI.hasCloud) { ta.value = `${t('{0} zu verkaufen', it.name)}\n\n${it.desc || ''}\n${it.condition ? t('Zustand') + ': ' + t(it.condition) + '\n' : ''}${t('Preis')}: ${fmtEUR($('#sP', sh.el).value) || t('VB')}\n${t('Privatverkauf, keine Garantie oder Rücknahme.')}`; toast('Vorlage ohne KI – Cloud-KI unter „Mehr“ koppeln'); return; }
     ta.value = 'Wird erstellt …';
-    try { ta.value = await AI.text(`Schreibe einen kurzen, ehrlichen deutschen Kleinanzeigen-Text (Titel + 4-6 Zeilen + Preisvorschlag in Euro basierend auf üblichen Gebrauchtpreisen) für:\n${base}\nAngegebener Preis: ${$('#sP', sh.el).value || 'keiner'}. Ohne Markdown.`); }
+    try { ta.value = await AI.text(`Schreibe einen kurzen, ehrlichen Kleinanzeigen-Text (Titel + 4-6 Zeilen + Preisvorschlag in ${S.meta.currency || 'EUR'} basierend auf üblichen Gebrauchtpreisen) für:\n${base}\nAngegebener Preis: ${$('#sP', sh.el).value || 'keiner'}. Ohne Markdown. ${outLangNote()}`); }
     catch (e) { ta.value = 'Fehler: ' + e.message; }
   };
   $('#sMark', sh.el).onclick = async () => { it.status = 'verkauf'; hist(it, 'status', 'zum Verkauf angeboten'); await saveItem(it); sh.close(true); render(); };
@@ -918,8 +973,8 @@ async function shareHandover(it, type) {
   const link = appBase() + '#h=' + code;
   const qrText = 'H1:' + code;
   const msg = type === 'loan'
-    ? `${greet(person)}, ich leihe dir „${it.name}“${it.loan.due ? ' bis ' + fmtDate(it.loan.due) : ''}.${it.loan.note ? ' (' + it.loan.note + ')' : ''}`
-    : `${greet(person)}, hier die Daten zu „${it.name}“ für dein Inventar.`;
+    ? (it.loan.due ? t('{0}, ich leihe dir „{1}“ bis {2}.', greet(person), it.name, fmtDate(it.loan.due)) : t('{0}, ich leihe dir „{1}“.', greet(person), it.name)) + (it.loan.note ? ' (' + it.loan.note + ')' : '')
+    : t('{0}, hier die Daten zu „{1}“ für dein Inventar.', greet(person), it.name);
   const sh = sheet(type === 'loan' ? 'Leihe teilen' : 'Daten an Käufer übergeben', `
     <p class="hint">Hat ${esc(person?.name || 'die Person')} SmolInv? Dann den Link senden – die App übernimmt alles. Sonst den Kalendertermin.</p>
     <div class="btns" style="flex-direction:column">
@@ -929,7 +984,7 @@ async function shareHandover(it, type) {
       <button class="btn sec" id="hQr">▦ QR-Code zeigen (persönliche Übergabe)</button>
       <button class="btn sec" id="hCopy">Link kopieren</button>
     </div><div id="hOut" style="text-align:center;margin-top:12px"></div>`);
-  const fullText = `${msg}\n\nIn SmolInv übernehmen:\n${link}`;
+  const fullText = `${msg}\n\n${t('In SmolInv übernehmen:')}\n${link}`;
   $('#hWa', sh.el).onclick = () => window.open(waLink(person?.tel, fullText), '_blank');
   $('#hShare', sh.el).onclick = async () => { if (navigator.share) { try { await navigator.share({ title: it.name, text: fullText }); } catch (e) {} } else { await navigator.clipboard?.writeText(fullText); toast('Text kopiert'); } };
   $('#hCopy', sh.el).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link kopiert'); } catch (e) { $('#hOut', sh.el).innerHTML = `<textarea readonly>${esc(link)}</textarea>`; } };
@@ -937,9 +992,9 @@ async function shareHandover(it, type) {
   const ib = $('#hIcs', sh.el);
   if (ib) ib.onclick = async () => {
     if (!it.loan.due) return toast('Kein Rückgabedatum gesetzt');
-    const ics = makeICS({ uidStr: it.loan.id, title: `Rückgabe: ${it.name} an ${S.meta.me}`, date: it.loan.due, desc: `${msg}\nGeliehen am ${fmtDate(it.loan.since)}.${it.loan.note ? '\n' + it.loan.note : ''}` });
+    const ics = makeICS({ uidStr: it.loan.id, title: t('Rückgabe: {0} an {1}', it.name, S.meta.me), date: it.loan.due, desc: `${msg}\n${t('Geliehen am {0}.', fmtDate(it.loan.since))}${it.loan.note ? '\n' + it.loan.note : ''}` });
     const file = new File([ics], `Rueckgabe-${it.name.replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 30)}.ics`, { type: 'text/calendar' });
-    const shared = await shareFiles([file], msg + ' – Termin zur Rückgabe im Anhang.', 'Rückgabe ' + it.name);
+    const shared = await shareFiles([file], msg + ' – ' + t('Termin zur Rückgabe im Anhang.'), t('Rückgabe') + ' ' + it.name);
     if (!shared) { toast('.ics gespeichert – in WhatsApp als Datei anhängen'); }
   };
 }
@@ -950,7 +1005,7 @@ async function receiveHandover(code) {
   const isLoan = p.t === 'loan';
   const sh = sheet(isLoan ? 'Leihgabe annehmen' : 'Gegenstand übernehmen', `
     ${p.th ? `<img src="${p.th}" class="thumb" style="width:96px;height:96px">` : ''}
-    <p><b>${esc(p.n)}</b>${isLoan ? ` von <b>${esc(p.from)}</b>${p.due ? ', zurück bis ' + fmtDate(p.due) : ''}` : ` von ${esc(p.from)}`}</p>
+    <p><b>${esc(p.n)}</b> <span>von</span> <b>${esc(p.from)}</b>${isLoan && p.due ? ', ' + esc(t('zurück bis {0}', fmtDate(p.due))) : ''}</p>
     ${p.d ? `<p class="hint">${esc(p.d)}</p>` : ''}${p.note ? `<p>Hinweis: ${esc(p.note)}</p>` : ''}
     ${isLoan ? '' : `<label>Standort</label><select id="hLoc">${locOptions('')}</select>`}
     <div class="btns"><button class="btn" id="hAcc">${isLoan ? 'Annehmen' : 'In mein Inventar übernehmen'}</button><button class="btn sec" id="hNo">Ablehnen</button></div>
@@ -971,7 +1026,7 @@ async function offerConfirm(it) {
   const link = appBase() + '#r=' + await pack({ h: it.borrowedFrom.hid, a: 'ok', by: S.meta.me });
   const sh = sheet('Bestätigung senden?', `<p>Soll ${esc(it.borrowedFrom.name)} sehen, dass du „${esc(it.name)}“ erhalten hast?</p>
     <div class="btns"><button class="btn" id="cWa">💬 Per WhatsApp bestätigen</button><button class="btn sec" id="cNo">Später</button></div>`);
-  $('#cWa', sh.el).onclick = () => { window.open(waLink('', `Habe „${it.name}“ erhalten, danke! ${link}`), '_blank'); sh.close(true); };
+  $('#cWa', sh.el).onclick = () => { window.open(waLink('', t('Habe „{0}“ erhalten, danke!', it.name) + ' ' + link), '_blank'); sh.close(true); };
   $('#cNo', sh.el).onclick = () => sh.close(true);
 }
 async function returnBorrowed(it) {
@@ -979,7 +1034,7 @@ async function returnBorrowed(it) {
   const sh = sheet('Zurückgegeben', `<p>„${esc(it.name)}“ an ${esc(it.borrowedFrom.name)} zurückgegeben?</p>
     <div class="btns"><button class="btn" id="bWa">💬 Rückgabe per WhatsApp melden</button><button class="btn sec" id="bOnly">Nur bei mir austragen</button></div>`);
   const finish = async () => { it.status = 'weg'; hist(it, 'zurueck', `zurückgegeben an ${it.borrowedFrom.name}`); it.reminders = []; await saveItem(it); sh.close(true); render(); };
-  $('#bWa', sh.el).onclick = async () => { window.open(waLink('', `Ich habe „${it.name}“ zurückgegeben – danke! ${link}`), '_blank'); await finish(); };
+  $('#bWa', sh.el).onclick = async () => { window.open(waLink('', t('Ich habe „{0}“ zurückgegeben – danke!', it.name) + ' ' + link), '_blank'); await finish(); };
   $('#bOnly', sh.el).onclick = finish;
 }
 async function receiveReturn(code) {
@@ -992,7 +1047,8 @@ async function receiveReturn(code) {
 }
 function sendLoanReminder(it) {
   const p = personById(it.loan.person);
-  const txt = `${greet(p)}, kurze Erinnerung: „${it.name}“ ${it.loan.due && it.loan.due < todayISO() ? 'war bis ' + fmtDate(it.loan.due) + ' ausgeliehen' : 'hätte ich gern bis ' + fmtDate(it.loan.due) + ' zurück'}. Danke!`;
+  const txt = it.loan.due && it.loan.due < todayISO() ? t('{0}, kurze Erinnerung: „{1}“ war bis {2} ausgeliehen. Danke!', greet(p), it.name, fmtDate(it.loan.due))
+    : t('{0}, kurze Erinnerung: „{1}“ hätte ich gern bis {2} zurück. Danke!', greet(p), it.name, fmtDate(it.loan.due));
   window.open(waLink(p?.tel, txt), '_blank');
   hist(it, 'erinnert', 'Erinnerung gesendet'); saveItem(it);
 }
@@ -1023,7 +1079,7 @@ function renderErinnerungen() {
   const all = [];
   for (const it of S.items) if (!['geloescht', 'verkauft', 'weg'].includes(it.status)) for (const r of it.reminders || []) all.push({ it, r });
   all.sort((a, b) => a.r.date.localeCompare(b.r.date));
-  $('#top').innerHTML = `<h1>Termine & Erinnerungen <span class="sub">${all.filter(x => x.r.date <= todayISO()).length} fällig</span></h1>`;
+  $('#top').innerHTML = `<h1>Termine & Erinnerungen <span class="sub">${t('{0} fällig', all.filter(x => x.r.date <= todayISO()).length)}</span></h1>`;
   const loans = S.items.filter(i => i.status === 'verliehen' && i.loan?.due).sort((a, b) => a.loan.due.localeCompare(b.loan.due));
   $('main').innerHTML = `
     ${loans.length ? `<h3>Rückgaben</h3>${loans.map(it => `<div class="card" data-item="${it.id}"><b>${esc(it.name)}</b> · ${esc(personById(it.loan.person)?.name || '?')}<br><span class="${it.loan.due < todayISO() ? 'overdue' : 'hint'}">zurück bis ${fmtDate(it.loan.due)}</span></div>`).join('')}` : ''}
@@ -1043,20 +1099,20 @@ function renderErinnerungen() {
 
 // ---------- Orte ----------
 function renderOrte() {
-  $('#top').innerHTML = `<h1>Orte & Freigaben <span class="sub">${S.locations.length} Orte</span></h1><div class="btns" style="margin:0"><button class="btn small" id="newLoc">+ Ort</button><button class="btn sec small" id="lblLoc">QR-Etiketten für Orte</button></div>`;
+  $('#top').innerHTML = `<h1>Orte & Freigaben <span class="sub">${t('{0} Orte', S.locations.length)}</span></h1><div class="btns" style="margin:0"><button class="btn small" id="newLoc">+ Ort</button><button class="btn sec small" id="lblLoc">QR-Etiketten für Orte</button></div>`;
   $('#newLoc').onclick = () => locForm(null, null);
   $('#lblLoc').onclick = () => printLabels(S.locations, true);
   const count = id => S.items.filter(i => locDescendants(id).includes(i.location) && !['geloescht', 'verkauft', 'weg', 'geliehen'].includes(i.status)).length;
   const walk = (pid, d) => locChildren(pid).map(l => { const sh = locSharing(l.id); const own = l.sharing && l.sharing.mode !== 'erben';
     return `<div class="node" data-loc="${l.id}" style="padding-left:${8 + d * 18}px">${({ Ort: '🏠', Raum: '🚪', Möbel: '🗄', Kiste: '📦', Fahrzeug: '🚗' })[l.type] || '📍'} ${esc(l.name)}
-      <span class="badge ${sh.mode !== 'persoenlich' ? 'shared' : ''}">${own ? '' : '↳ '}${esc(sharingLabel(l.id).split(' mit ')[0])}</span>${l.gps ? '<span class="badge">GPS</span>' : ''}<span class="cnt">${count(l.id)}</span></div>` + walk(l.id, d + 1); }).join('');
+      <span class="badge ${sh.mode !== 'persoenlich' ? 'shared' : ''}">${own ? '' : '↳ '}${esc(t({ persoenlich: 'persönlich', spielwiese: 'Spielwiese' }[sh.mode] || 'geteilt'))}</span>${l.gps ? '<span class="badge">GPS</span>' : ''}<span class="cnt">${count(l.id)}</span></div>` + walk(l.id, d + 1); }).join('');
   $('main').innerHTML = S.locations.length ? `<div class="card tree">${walk(null, 0)}</div><p class="hint">Freigaben werden an Unterorte vererbt (↳). Abweichende Einstellung je Unterort möglich.</p>`
     : `<div class="empty">Noch keine Orte. Lege z. B. „Wohnung“, „Keller“, „Auto“, „Büro“ an – mit GPS, damit neue Fotos automatisch zugeordnet werden.</div>`;
   $$('[data-loc]').forEach(el => el.onclick = () => openLocation(locById(el.dataset.loc)));
 }
 function openLocation(l) {
   const sh = sheet(l.name, `<p class="hint">${esc(locPath(l.id))} · ${esc(l.type)}</p>
-    <dl class="kv"><dt>Freigabe</dt><dd>${esc(sharingLabel(l.id))}${l.sharing?.mode === 'erben' || !l.sharing ? ` <span class="hint">(geerbt${locSharing(l.id).from ? ' von ' + esc(locSharing(l.id).from.name) : ''})</span>` : ''}</dd>
+    <dl class="kv"><dt>Freigabe</dt><dd>${esc(sharingLabel(l.id))}${l.sharing?.mode === 'erben' || !l.sharing ? ` <span class="hint">(${locSharing(l.id).from ? esc(t('geerbt von {0}', locSharing(l.id).from.name)) : t('geerbt')})</span>` : ''}</dd>
     ${(locSharing(l.id).members || []).map(m => `<dt>${esc(personById(m.person)?.name || '?')}</dt><dd>${ROLES[m.role]}</dd>`).join('')}
     <dt>GPS</dt><dd>${l.gps ? `${l.gps.lat.toFixed(5)}, ${l.gps.lng.toFixed(5)} (±${l.gps.radius} m)` : '–'}</dd></dl>
     <div class="qr" style="text-align:center;margin-top:10px">${qrSvg('LOC:' + l.id, 3)}</div>
@@ -1076,14 +1132,14 @@ function locForm(l, parent) {
   const members = JSON.parse(JSON.stringify(l.sharing?.members || []));
   const sh = sheet(isNew ? 'Neuer Ort' : 'Ort bearbeiten', `
     <label>Name</label><input type="text" id="oN" value="${esc(l.name)}" placeholder="z. B. Keller, Regal 3, Kiste 12, Auto">
-    <div class="row"><div><label>Typ</label><select id="oT">${LOC_TYPES.map(t => `<option ${t === l.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="row"><div><label>Typ</label><select id="oT">${LOC_TYPES.map(t => `<option value="${t}" ${t === l.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <div><label>Liegt in</label><select id="oP">${locOptions(l.parent, true, '– oberste Ebene –')}</select></div></div>
     <label>GPS-Position (für automatische Zuordnung)</label>
     <div class="row"><input type="text" id="oG" readonly value="${l.gps ? l.gps.lat.toFixed(5) + ', ' + l.gps.lng.toFixed(5) : ''}" placeholder="keine"><input type="number" id="oR" style="max-width:110px" value="${l.gps?.radius || 150}" title="Radius m"><button class="btn sec" style="flex:none" id="oHere">📍 Hier</button></div>
     <h3>Freigabe & Besitzer</h3>
     <select id="oM"><option value="erben">Vom übergeordneten Ort erben</option><option value="persoenlich">Persönlich (nur ich)</option><option value="geteilt">Geteilt</option><option value="spielwiese">Spielwiese (alle dürfen alles)</option></select>
     <div id="oMem"></div><button class="btn sec small" id="oAddM" style="margin-top:6px">+ Mitglied</button>
-    <p class="hint">Im Prototyp wird die Freigabe gespeichert und angezeigt; die Synchronisation mit den Geräten der Mitglieder folgt in einer späteren Version.</p>
+    <p class="hint">Im Prototyp wird die Freigabe gespeichert und angezeigt. Die Synchronisation mit den Geräten der Mitglieder folgt in einer späteren Version.</p>
     <div class="btns"><button class="btn" id="oOk">Speichern</button></div>`);
   $('#oM', sh.el).value = l.sharing?.mode || 'persoenlich';
   if (!$('#oP', sh.el).value) $('#oM option[value=erben]', sh.el).disabled = !l.parent;
@@ -1114,15 +1170,15 @@ function locForm(l, parent) {
 function renderLeihe() {
   const lent = S.items.filter(i => i.status === 'verliehen');
   const borrowed = S.items.filter(i => i.status === 'geliehen');
-  $('#top').innerHTML = `<h1>Verleih & Personen <span class="sub">${lent.length} verliehen · ${borrowed.length} geliehen</span></h1>
+  $('#top').innerHTML = `<h1>Verleih & Personen <span class="sub">${t('{0} verliehen · {1} geliehen', lent.length, borrowed.length)}</span></h1>
     <div class="btns" style="margin:0"><button class="btn small" id="scanH">⌗ Übergabe scannen</button><button class="btn sec small" id="newP">+ Person</button></div>`;
   $('#scanH').onclick = async () => handleScannedCode(await scanQR());
   $('#newP').onclick = async () => { await pickOrCreatePerson(); render(); };
-  const row = it => `<div class="item" data-id="${it.id}">${itemThumb(it)}<div class="meta"><div class="name">${esc(it.name)}</div><div class="info">${it.status === 'verliehen' ? 'an ' + esc(personById(it.loan.person)?.name || '?') + (it.loan.due ? ' · bis ' + fmtDate(it.loan.due) : '') : 'von ' + esc(it.borrowedFrom?.name) + (it.borrowedFrom?.due ? ' · bis ' + fmtDate(it.borrowedFrom.due) : '')}</div></div>${statusBadge(it)}</div>`;
+  const row = it => `<div class="item" data-id="${it.id}">${itemThumb(it)}<div class="meta"><div class="name">${esc(it.name)}</div><div class="info">${it.status === 'verliehen' ? esc(it.loan.due ? t('an {0} bis {1}', personById(it.loan.person)?.name || '?', fmtDate(it.loan.due)) : t('an {0}', personById(it.loan.person)?.name || '?')) : esc(it.borrowedFrom?.due ? t('von {0} bis {1}', it.borrowedFrom?.name, fmtDate(it.borrowedFrom.due)) : t('von {0}', it.borrowedFrom?.name))}</div></div>${statusBadge(it)}</div>`;
   $('main').innerHTML = `<h3>Verliehen</h3><div class="list">${lent.map(row).join('') || '<p class="hint">Nichts verliehen.</p>'}</div>
     <h3>Von anderen geliehen</h3><div class="list">${borrowed.map(row).join('') || '<p class="hint">Nichts geliehen.</p>'}</div>
     <h3>Personen</h3><div class="card tree">${S.persons.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => { const n = lent.filter(i => i.loan.person === p.id).length;
-      return `<div class="node" data-p="${p.id}">👤 ${esc(p.name)}${p.fromContacts ? ' <span class="badge">Kontakt</span>' : ''}<span class="cnt">${n ? n + ' verliehen' : ''}</span></div>`; }).join('') || '<p class="hint" style="padding:8px">Noch keine Personen.</p>'}</div>`;
+      return `<div class="node" data-p="${p.id}">👤 ${esc(p.name)}${p.fromContacts ? ' <span class="badge">Kontakt</span>' : ''}<span class="cnt">${n ? t('{0} verliehen', n) : ''}</span></div>`; }).join('') || '<p class="hint" style="padding:8px">Noch keine Personen.</p>'}</div>`;
   $$('[data-id]').forEach(el => el.onclick = () => openItem(S.items.find(i => i.id === el.dataset.id)));
   $$('[data-p]').forEach(el => el.onclick = () => openPerson(personById(el.dataset.p)));
 }
@@ -1144,88 +1200,205 @@ function printLabels(list, isLoc = false) {
 
 // ---------- Mehr: Einstellungen, Backup ----------
 function renderMehr() {
-  const ai = S.meta.ai;
+  const ai = S.meta.ai, cl = S.meta.cloud || {}, prov = cl.provider || 'none';
+  let tzs = []; try { tzs = Intl.supportedValuesOf('timeZone'); } catch (e) { tzs = ['Europe/Berlin', 'Europe/London', 'America/New_York', 'Asia/Tokyo']; }
+  const sysTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const connected = cloudConnected();
+  const avail = { google: !!googleId(), dropbox: !!dropboxKey() };
   $('#top').innerHTML = `<h1>Einstellungen & Sicherung</h1>`;
   $('main').innerHTML = `
     <div class="card"><button class="btn sec" id="introBtn" style="width:100%">📖 Einführung starten</button></div>
     <div class="card"><label>Mein Name (erscheint bei Übergaben)</label><input type="text" id="me" value="${esc(S.meta.me)}"></div>
+    <div class="card"><h3 style="margin-top:0">Sprache & Region</h3>
+      <label>Sprache</label><select id="sLang" data-nt><option value="system">${t('System')} (${esc(I18N.langs.find(l => l.code === I18N.lang)?.name || I18N.lang)})</option>${I18N.langs.map(l => `<option value="${l.code}">${esc(l.name)}</option>`).join('')}</select>
+      <div class="row"><div><label>Zeitformat</label><select id="sH12"><option value="system">System</option><option value="24">24:00</option><option value="12">AM/PM</option></select></div>
+        <div><label>Währung</label><select id="sCur" data-nt>${['EUR', 'CHF', 'USD', 'GBP', 'PLN', 'CZK', 'SEK', 'DKK', 'NOK', 'JPY', 'CNY', 'INR'].map(c => `<option value="${c}">${c}</option>`).join('')}</select></div></div>
+      <label>Zeitzone</label><select id="sTz" data-nt><option value="system">${t('System')} (${esc(sysTz)})</option>${tzs.map(z => `<option value="${esc(z)}">${esc(z.replace(/_/g, ' '))}</option>`).join('')}</select>
+      <p class="hint">Beispiel: <span data-nt>${esc(fmtDateTime(Date.now()))} · ${esc(fmtEUR(1234.5))}</span></p></div>
+    <div class="card"><h3 style="margin-top:0">Sicherung</h3>
+      <p class="hint">Letzte Sicherung: <span data-nt>${S.meta.lastBackup ? esc(fmtDateTime(S.meta.lastBackup)) : ''}</span>${S.meta.lastBackup ? '' : 'noch nie'}</p>
+      <label>Sicherungsziel</label><select id="bProv"><option value="none">Nur Datei (manuell)</option><option value="google" ${avail.google ? '' : 'disabled'}>Google Drive</option><option value="dropbox" ${avail.dropbox ? '' : 'disabled'}>Dropbox</option></select>
+      ${!avail.google || !avail.dropbox ? `<p class="hint">${!avail.google && !avail.dropbox ? 'Cloud-Sicherung ist in dieser Version noch nicht eingerichtet.' : 'Ein Anbieter ist in dieser Version noch nicht eingerichtet.'}</p>` : ''}
+      ${prov !== 'none' ? `<p>${connected ? '✅ Verbunden mit' : '⚪ Nicht verbunden:'} <span data-nt>${CLOUD_NAMES[prov]}</span></p>
+        <div class="btns">${connected ? '<button class="btn" id="bNow">☁ Jetzt sichern</button><button class="btn sec" id="bRest">⬇ Aus der Cloud wiederherstellen</button><button class="btn sec small" id="bDisc">Trennen</button>' : '<button class="btn" id="bConn">Verbinden</button>'}</div>
+        <label><input type="checkbox" id="bAuto" ${S.meta.autoBackup ? 'checked' : ''}> Automatisch sichern beim Öffnen, wenn die letzte Sicherung älter als 24 h ist</label>
+        <p class="hint">${prov === 'dropbox' ? 'Gespeichert wird im Dropbox-Ordner „Apps/SmolInv“. Die App sieht nur diesen Ordner.' : 'Gespeichert wird im Drive-Ordner „SmolInv-Backup“. Die App sieht nur Dateien, die sie selbst angelegt hat.'} Es bleiben die letzten 10 Sicherungen erhalten. KI-Schlüssel und Anmeldedaten werden nicht mitgesichert.</p>` : ''}
+      <h3>Sicherungsdatei</h3>
+      <div class="btns"><button class="btn sec" id="bFile">⬇ Sicherungsdatei speichern</button><button class="btn sec" id="bImp">⬆ Sicherung einspielen</button></div>
+      <details style="margin-top:10px"><summary class="hint">Eigene App-Kennungen (für Entwickler)</summary>
+        <label>Google OAuth Client-ID</label><input type="text" id="gCid" data-nt value="${esc(S.meta.gClientId)}" placeholder="${esc(CONFIG.googleClientId || 'xxxx.apps.googleusercontent.com')}">
+        <label>Dropbox App-Key</label><input type="text" id="dKey" data-nt value="${esc(S.meta.dbxKey)}" placeholder="${esc(CONFIG.dropboxAppKey || 'App-Key')}"></details></div>
     <div class="card"><h3 style="margin-top:0">KI-Erkennung</h3>
-      <p class="hint">Basis: On-Device (offline nach erstem Laden, Barcodes, grobe englische Begriffe). Optional: eigene Cloud-KI koppeln für deutsche Namen, Beschreibung, Kategorie und Anzeigentexte. Der Schlüssel bleibt auf diesem Gerät.</p>
+      <p class="hint">Basis: On-Device (offline nach erstem Laden, Barcodes, grobe englische Begriffe). Optional: eigene Cloud-KI koppeln für Namen, Beschreibung, Kategorie und Anzeigentexte in deiner Sprache. Der Schlüssel bleibt auf diesem Gerät.</p>
       <label>Anbieter</label><select id="aiP"><option value="none">Nur On-Device</option><option value="anthropic">Anthropic (Claude)</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option></select>
       <label>API-Schlüssel</label><input type="password" id="aiK" value="${esc(ai.key)}" autocomplete="off">
-      <label>Modell (leer = Standard)</label><input type="text" id="aiM" value="${esc(ai.model)}" placeholder="claude-sonnet-5-5 · gemini-3.5-flash-lite · gpt-4o-mini">
+      <label>Modell (leer = Standard)</label><input type="text" id="aiM" data-nt value="${esc(ai.model)}" placeholder="claude-sonnet-5-5 · gemini-3.5-flash-lite · gpt-4o-mini">
       <div class="btns"><button class="btn sec small" id="aiT">Verbindung testen</button></div></div>
-    <div class="card"><h3 style="margin-top:0">Sicherung</h3>
-      <p class="hint">Letzte Sicherung: ${S.meta.lastBackup ? new Date(S.meta.lastBackup).toLocaleString('de-DE') : 'noch nie'}</p>
-      <div class="btns"><button class="btn" id="bDrive">☁ Jetzt auf Google Drive sichern</button><button class="btn sec" id="bFile">⬇ Sicherungsdatei speichern</button><button class="btn sec" id="bImp">⬆ Sicherung einspielen</button></div>
-      <label><input type="checkbox" id="bAuto" ${S.meta.autoBackup ? 'checked' : ''}> Beim Öffnen automatisch sichern, wenn letzte Sicherung älter als 24 h</label>
-      <label>Google OAuth Client-ID (einmalig, siehe Anleitung)</label><input type="text" id="gCid" value="${esc(S.meta.gClientId)}" placeholder="xxxx.apps.googleusercontent.com">
-      <p class="hint">Die Sicherung landet als Datei „inventar-backup-DATUM.json“ (inkl. Fotos) in deinem Drive im Ordner „Inventar-Backup“. Ohne Client-ID: Sicherungsdatei speichern und über „Teilen → Drive“ ablegen.</p></div>
     <div class="card"><h3 style="margin-top:0">Export</h3><div class="btns"><button class="btn sec" id="eCsv">CSV (Excel)</button><button class="btn sec" id="eLbl">QR-Etiketten aller Gegenstände</button></div></div>
-    <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${esc(v.join(', '))}`).join('<br>')}</p>
+    <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${v.map(x => `<span>${esc(x)}</span>`).join(', ')}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
-      <p class="hint">© 2026 semock001 · Lizenz <a href="https://github.com/semock001/SmolInv/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a> · <a href="https://github.com/semock001/SmolInv" target="_blank" rel="noopener">Quellcode</a> · <a href="https://github.com/semock001/SmolInv/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">Fremdlizenzen</a></p>
-      <p class="hint">SmolInv · Prototyp-Version 0.7 · Daten nur lokal in diesem Browser. Für Android: in Chrome öffnen → Menü → „Zum Startbildschirm hinzufügen“.</p></div>`;
-  $('#aiP').value = ai.provider;
+      <p class="hint" data-nt>© 2026 semock001 · <a href="https://github.com/semock001/SmolInv/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a> · <a href="https://github.com/semock001/SmolInv" target="_blank" rel="noopener">${t('Quellcode')}</a> · <a href="https://github.com/semock001/SmolInv/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">${t('Fremdlizenzen')}</a> · <a href="https://github.com/semock001/SmolInv/tree/main/i18n" target="_blank" rel="noopener">${t('Übersetzen helfen')}</a></p>
+      <p class="hint">SmolInv · Prototyp-Version 0.8 · Daten nur lokal in diesem Browser.</p></div>`;
+  $('#sLang').value = S.meta.lang || 'system'; $('#sH12').value = S.meta.hour12 || 'system'; $('#sTz').value = S.meta.tz || 'system'; $('#sCur').value = S.meta.currency || 'EUR';
+  $('#sLang').onchange = async e => { S.meta.lang = e.target.value; await saveMeta(); await loadLanguage(); startTranslator(); render(); };
+  $('#sH12').onchange = e => { S.meta.hour12 = e.target.value; saveMeta(); render(); };
+  $('#sTz').onchange = e => { S.meta.tz = e.target.value; saveMeta(); render(); };
+  $('#sCur').onchange = e => { S.meta.currency = e.target.value; saveMeta(); render(); };
+  $('#aiP').value = ai.provider; $('#bProv').value = prov;
   $('#introBtn').onclick = startIntro;
   const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
   ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
-  $('#me').onchange = e => { S.meta.me = e.target.value.trim() || 'Ich'; saveMeta(); };
-  $('#gCid').onchange = e => { S.meta.gClientId = e.target.value.trim(); saveMeta(); };
-  $('#bAuto').onchange = e => { S.meta.autoBackup = e.target.checked; saveMeta(); };
-  $('#aiT').onclick = async () => { saveAi(); const b = $('#aiT'); b.innerHTML = '<span class="spinner"></span>'; try { const t = await AI.text('Antworte nur mit: OK'); toast('Verbindung ok: ' + t.trim().slice(0, 20)); } catch (e) { toast('Fehler: ' + e.message, 5000); } b.textContent = 'Verbindung testen'; };
-  $('#bFile').onclick = async () => { const blob = await backupBlob(); await shareFiles([new File([blob], backupName(), { type: 'application/json' })], 'Inventar-Sicherung', 'Inventar-Sicherung'); S.meta.lastBackup = Date.now(); saveMeta(); };
+  $('#me').onchange = e => { S.meta.me = e.target.value.trim() || t('Ich'); saveMeta(); };
+  $('#gCid').onchange = e => { S.meta.gClientId = e.target.value.trim(); saveMeta(); render(); };
+  $('#dKey').onchange = e => { S.meta.dbxKey = e.target.value.trim(); saveMeta(); render(); };
+  $('#bProv').onchange = async e => { const old = cloudOf(prov); if (old && connected) await old.disconnect(); S.meta.cloud = { ...S.meta.cloud, provider: e.target.value }; await saveMeta(); render(); };
+  const bc = $('#bConn'); if (bc) bc.onclick = async () => {
+    try { if (prov === 'dropbox') await Dropbox.connect(); else await Google.token(true); toast(t('Verbunden')); render(); if (await confirmBox(t('Jetzt die erste Sicherung erstellen?'), t('Jetzt sichern'))) runBackup(true); }
+    catch (e) { toast(t('Verbindung fehlgeschlagen: {0}', e.message), 5000); }
+  };
+  const bn = $('#bNow'); if (bn) bn.onclick = () => runBackup(true);
+  const br = $('#bRest'); if (br) br.onclick = cloudRestore;
+  const bd = $('#bDisc'); if (bd) bd.onclick = async () => { await cloudOf(prov).disconnect(); await saveMeta(); render(); };
+  const ba = $('#bAuto'); if (ba) ba.onchange = e => { S.meta.autoBackup = e.target.checked; saveMeta(); };
+  $('#aiT').onclick = async () => { saveAi(); const b = $('#aiT'); b.innerHTML = '<span class="spinner"></span>'; try { const r = await AI.text('Reply only with: OK'); toast(t('Verbindung ok: {0}', r.trim().slice(0, 20))); } catch (e) { toast(t('Fehler: {0}', e.message), 5000); } b.textContent = t('Verbindung testen'); };
+  $('#bFile').onclick = async () => { const blob = await backupBlob(); await shareFiles([new File([blob], backupName(), { type: 'application/json' })], 'SmolInv', 'SmolInv'); S.meta.lastBackup = Date.now(); saveMeta(); };
   $('#bImp').onclick = importBackup;
-  $('#bDrive').onclick = () => driveBackup(true);
   $('#eCsv').onclick = exportCsv;
   $('#eLbl').onclick = () => printLabels(S.items.filter(i => !['geloescht', 'verkauft', 'weg', 'geliehen'].includes(i.status)));
-  $('#cAdd').onclick = async () => { const n = await askText('Neue Hauptkategorie', 'Name'); if (n && !S.meta.categories[n]) { S.meta.categories[n] = []; saveMeta(); render(); } };
+  $('#cAdd').onclick = async () => { const n = await askText(t('Neue Hauptkategorie'), t('Name')); if (n && !S.meta.categories[n]) { S.meta.categories[n] = []; saveMeta(); render(); } };
   $('#demo2').onclick = loadDemo;
-  $('#wipe').onclick = async () => { if (await confirmBox('Wirklich ALLE Daten auf diesem Gerät löschen?', 'Alles löschen', true)) { for (const s of ['items', 'locations', 'persons', 'photos']) await DB.clear(s); S.items = []; S.locations = []; S.persons = []; S.meta.counter = 0; saveMeta(); render(); } };
+  $('#wipe').onclick = async () => { if (await confirmBox(t('Wirklich ALLE Daten auf diesem Gerät löschen?'), t('Alles löschen'), true)) { for (const s of ['items', 'locations', 'persons', 'photos']) await DB.clear(s); S.items = []; S.locations = []; S.persons = []; S.meta.counter = 0; saveMeta(); render(); } };
 }
-const backupName = () => `inventar-backup-${todayISO()}.json`;
+// ---------- Sicherung: Datei, Google Drive, Dropbox ----------
+const backupName = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `smolinv-backup-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.json`; };
+const BACKUP_KEEP = 10;
 async function backupBlob() {
   const photos = await DB.all('photos');
-  return new Blob([JSON.stringify({ app: 'inventar', version: 1, created: new Date().toISOString(), meta: { ...S.meta, ai: { ...S.meta.ai, key: '' } }, items: S.items, locations: S.locations, persons: S.persons, photos })], { type: 'application/json' });
+  // Geheimnisse (KI-Schlüssel, Cloud-Anmeldung) bleiben auf dem Gerät
+  const meta = { ...S.meta, ai: { ...S.meta.ai, key: '' }, cloud: { provider: S.meta.cloud?.provider || 'none' } };
+  delete meta.gClientId; delete meta.dbxKey;
+  return new Blob([JSON.stringify({ app: 'smolinv', version: 2, created: new Date().toISOString(), meta, items: S.items, locations: S.locations, persons: S.persons, photos })], { type: 'application/json' });
 }
 async function importBackup() {
   const f = await pickFile(false, 'application/json,.json'); if (!f) return;
-  let d; try { d = JSON.parse(await f.text()); } catch (e) { return toast('Datei ungültig'); }
-  if (d.app !== 'inventar') return toast('Keine Inventar-Sicherung');
-  if (!(await confirmBox(`Sicherung vom ${new Date(d.created).toLocaleString('de-DE')} mit ${d.items.length} Gegenständen einspielen? Aktuelle Daten werden ersetzt.`, 'Einspielen', true))) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (e) { return toast(t('Datei ungültig')); }
+  return importBackupData(d);
+}
+async function importBackupData(d) {
+  if (!['inventar', 'smolinv'].includes(d.app)) return toast(t('Keine SmolInv-Sicherung'));
+  if (!(await confirmBox(t('Sicherung vom {0} mit {1} Gegenständen einspielen? Aktuelle Daten werden ersetzt.', fmtDateTime(d.created), d.items.length), t('Einspielen'), true))) return;
   for (const s of ['items', 'locations', 'persons', 'photos']) await DB.clear(s);
   for (const x of d.items) await DB.put('items', x); for (const x of d.locations) await DB.put('locations', x); for (const x of d.persons) await DB.put('persons', x); for (const x of d.photos) await DB.put('photos', x);
-  const key = S.meta.ai.key; S.meta = Object.assign(S.meta, d.meta); S.meta.ai.key = key; await saveMeta();
-  S.items = d.items; S.locations = d.locations; S.persons = d.persons; render(); toast('Sicherung eingespielt');
+  const keep = { ai: S.meta.ai, cloud: S.meta.cloud, gClientId: S.meta.gClientId, dbxKey: S.meta.dbxKey, lang: S.meta.lang, hour12: S.meta.hour12, tz: S.meta.tz };
+  S.meta = Object.assign(S.meta, d.meta, keep); await saveMeta();
+  S.items = d.items; S.locations = d.locations; S.persons = d.persons; render(); toast(t('Sicherung eingespielt'));
 }
+const googleId = () => S.meta.gClientId || CONFIG.googleClientId;
+const dropboxKey = () => S.meta.dbxKey || CONFIG.dropboxAppKey;
+const CLOUD_NAMES = { google: 'Google Drive', dropbox: 'Dropbox' };
+
+// Google Drive: Anmeldung über Google Identity Services, Zugriff nur auf eigene Dateien (drive.file)
 let gToken = null;
-async function driveBackup(interactive) {
-  if (!S.meta.gClientId) { if (interactive) toast('Bitte zuerst Google Client-ID eintragen (siehe Anleitung)', 4000); return; }
-  try {
+const Google = {
+  async token(interactive) {
+    if (gToken && gToken.exp > Date.now()) return gToken.t;
+    if (!googleId()) throw new Error(t('Google-Sicherung ist in dieser Version nicht eingerichtet'));
+    if (!interactive) throw new Error('needs-login');
     await loadScript('https://accounts.google.com/gsi/client');
-    if (!gToken || gToken.exp < Date.now()) {
-      gToken = await new Promise((res, rej) => {
-        const c = google.accounts.oauth2.initTokenClient({ client_id: S.meta.gClientId, scope: 'https://www.googleapis.com/auth/drive.file',
-          callback: r => r.error ? rej(new Error(r.error)) : res({ t: r.access_token, exp: Date.now() + (r.expires_in - 60) * 1000 }) });
-        c.requestAccessToken({ prompt: interactive ? '' : 'none' });
-      });
-    }
-    const H = { Authorization: 'Bearer ' + gToken.t };
-    // Ordner suchen/anlegen
-    let q = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent("name='Inventar-Backup' and mimeType='application/vnd.google-apps.folder' and trashed=false")}&fields=files(id)`, { headers: H })).json();
-    let folder = q.files?.[0]?.id;
-    if (!folder) folder = (await (await fetch('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Inventar-Backup', mimeType: 'application/vnd.google-apps.folder' }) })).json()).id;
+    gToken = await new Promise((res, rej) => {
+      const c = google.accounts.oauth2.initTokenClient({ client_id: googleId(), scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: r => r.error ? rej(new Error(r.error)) : res({ t: r.access_token, exp: Date.now() + (r.expires_in - 60) * 1000 }),
+        error_callback: e => rej(new Error(e.type || t('Anmeldung abgebrochen'))) });
+      c.requestAccessToken({ prompt: S.meta.cloud?.googleOk ? '' : 'consent' });
+    });
+    S.meta.cloud = { ...S.meta.cloud, googleOk: true }; saveMeta();
+    return gToken.t;
+  },
+  async folder(H) {
+    const q = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent("name='SmolInv-Backup' and mimeType='application/vnd.google-apps.folder' and trashed=false")}&fields=files(id)`, { headers: H })).json();
+    return q.files?.[0]?.id || (await (await fetch('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'SmolInv-Backup', mimeType: 'application/vnd.google-apps.folder' }) })).json()).id;
+  },
+  async upload(blob, name, interactive) {
+    const H = { Authorization: 'Bearer ' + await this.token(interactive) }, folder = await this.folder(H);
     const form = new FormData();
-    form.append('metadata', new Blob([JSON.stringify({ name: backupName(), parents: [folder] })], { type: 'application/json' }));
-    form.append('file', await backupBlob());
+    form.append('metadata', new Blob([JSON.stringify({ name, parents: [folder] })], { type: 'application/json' })); form.append('file', blob);
     const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: H, body: form });
     if (!r.ok) throw new Error('Upload ' + r.status);
-    // Aufräumen: nur die letzten 10 Sicherungen behalten
-    const old = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${folder}' in parents and trashed=false`)}&orderBy=createdTime desc&fields=files(id)`, { headers: H })).json();
-    for (const f of (old.files || []).slice(10)) await fetch('https://www.googleapis.com/drive/v3/files/' + f.id, { method: 'DELETE', headers: H });
-    S.meta.lastBackup = Date.now(); saveMeta(); toast('Auf Google Drive gesichert'); if (S.view === 'mehr') render();
-  } catch (e) { if (interactive) toast('Drive-Sicherung fehlgeschlagen: ' + e.message, 5000); }
+  },
+  async list(interactive) {
+    const H = { Authorization: 'Bearer ' + await this.token(interactive) }, folder = await this.folder(H);
+    const j = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${folder}' in parents and trashed=false`)}&orderBy=createdTime desc&fields=files(id,name,createdTime,size)`, { headers: H })).json();
+    return (j.files || []).map(f => ({ id: f.id, name: f.name, date: f.createdTime, size: +f.size || 0 }));
+  },
+  async download(id) { const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, { headers: { Authorization: 'Bearer ' + await this.token(true) } }); if (!r.ok) throw new Error('Download ' + r.status); return r.json(); },
+  async remove(id) { await fetch('https://www.googleapis.com/drive/v3/files/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + await this.token(false) } }); },
+  async disconnect() { if (gToken && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(gToken.t, () => {}); gToken = null; S.meta.cloud = { ...S.meta.cloud, googleOk: false }; },
+};
+
+// Dropbox: PKCE ohne App-Secret, Zugriff nur auf den App-Ordner /Apps/SmolInv
+let dbxToken = null;
+const Dropbox = {
+  async connect() {
+    if (!dropboxKey()) throw new Error(t('Dropbox-Sicherung ist in dieser Version nicht eingerichtet'));
+    const verifier = bytesToB64u(crypto.getRandomValues(new Uint8Array(48)));
+    const challenge = bytesToB64u(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+    const url = `https://www.dropbox.com/oauth2/authorize?client_id=${encodeURIComponent(dropboxKey())}&response_type=code&code_challenge=${challenge}&code_challenge_method=S256&token_access_type=offline`;
+    window.open(url, '_blank', 'noopener');
+    const code = await askText(t('Dropbox verbinden'), t('Nach „Zulassen“ zeigt Dropbox einen Zugangscode. Kopiere ihn und füge ihn hier ein:'));
+    if (!code) throw new Error(t('Abgebrochen'));
+    const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams({ code: code.trim(), grant_type: 'authorization_code', code_verifier: verifier, client_id: dropboxKey() }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error_description || j.error || r.status);
+    dbxToken = { t: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 };
+    S.meta.cloud = { ...S.meta.cloud, provider: 'dropbox', dbxRefresh: j.refresh_token }; await saveMeta();
+  },
+  async token() {
+    if (dbxToken && dbxToken.exp > Date.now()) return dbxToken.t;
+    const rt = S.meta.cloud?.dbxRefresh; if (!rt) throw new Error('needs-login');
+    const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rt, client_id: dropboxKey() }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error_description || j.error || r.status);
+    dbxToken = { t: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 }; return dbxToken.t;
+  },
+  async api(path, body) { const r = await fetch('https://api.dropboxapi.com/2/' + path, { method: 'POST', headers: { Authorization: 'Bearer ' + await this.token(), 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_summary || r.status); return j; },
+  async upload(blob, name) {
+    const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + await this.token(), 'Dropbox-API-Arg': JSON.stringify({ path: '/' + name, mode: 'overwrite', mute: true }), 'content-type': 'application/octet-stream' }, body: blob });
+    if (!r.ok) throw new Error('Upload ' + r.status);
+  },
+  async list() { const j = await this.api('files/list_folder', { path: '' }); return j.entries.filter(e => e['.tag'] === 'file' && /\.json$/.test(e.name)).map(e => ({ id: e.id, name: e.name, date: e.server_modified, size: e.size })).sort((a, b) => b.date.localeCompare(a.date)); },
+  async download(id) { const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + await this.token(), 'Dropbox-API-Arg': JSON.stringify({ path: id }) } }); if (!r.ok) throw new Error('Download ' + r.status); return JSON.parse(await r.text()); },
+  async remove(id) { await this.api('files/delete_v2', { path: id }); },
+  async disconnect() { try { await fetch('https://api.dropboxapi.com/2/auth/token/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + await this.token() } }); } catch (e) {} dbxToken = null; S.meta.cloud = { ...S.meta.cloud, dbxRefresh: '' }; },
+};
+const cloudOf = p => ({ google: Google, dropbox: Dropbox })[p];
+const cloudConnected = () => { const p = S.meta.cloud?.provider; return p === 'dropbox' ? !!S.meta.cloud.dbxRefresh : p === 'google' ? !!S.meta.cloud.googleOk : false; };
+
+async function runBackup(interactive) {
+  const p = S.meta.cloud?.provider, C = cloudOf(p);
+  if (!C) { if (interactive) toast(t('Bitte zuerst ein Sicherungsziel wählen')); return false; }
+  try {
+    if (interactive) toast(t('Sicherung läuft …'), 1500);
+    await C.upload(await backupBlob(), backupName(), interactive);
+    try { const all = await C.list(interactive); for (const f of all.slice(BACKUP_KEEP)) await C.remove(f.id); } catch (e) {}
+    S.meta.lastBackup = Date.now(); S.backupDue = false; await saveMeta();
+    toast(t('Gesichert in {0}', CLOUD_NAMES[p])); render(); return true;
+  } catch (e) {
+    if (e.message === 'needs-login') { S.backupDue = true; if (S.view === 'inventar') render(); }
+    else if (interactive) toast(t('Sicherung fehlgeschlagen: {0}', e.message), 5000);
+    return false;
+  }
+}
+async function cloudRestore() {
+  const p = S.meta.cloud?.provider, C = cloudOf(p); if (!C) return toast(t('Bitte zuerst ein Sicherungsziel wählen'));
+  let files; try { files = await C.list(true); } catch (e) { return toast(t('Liste nicht abrufbar: {0}', e.message), 5000); }
+  if (!files.length) return toast(t('Keine Sicherungen gefunden'));
+  const sh = sheet(t('Wiederherstellen aus {0}', CLOUD_NAMES[p]), `<p class="hint">${t('Neueste zuerst. Beim Einspielen werden die Daten auf diesem Gerät ersetzt.')}</p>
+    ${files.map((f, i) => `<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>${esc(fmtDateTime(f.date))}</b><br><span class="hint">${(f.size / 1048576).toFixed(1)} MB</span></div><button class="btn sec small" data-r="${i}">${t('Einspielen')}</button></div>`).join('')}`);
+  $$('[data-r]', sh.el).forEach(b => b.onclick = async () => { b.innerHTML = '<span class="spinner"></span>'; try { const d = await C.download(files[+b.dataset.r].id); sh.close(true); await importBackupData(d); } catch (e) { toast(t('Fehler: {0}', e.message), 5000); b.textContent = t('Einspielen'); } });
+}
+async function autoBackupCheck() {
+  if (!S.meta.autoBackup || !cloudConnected() || !S.items.length) return;
+  if (S.meta.lastBackup && Date.now() - S.meta.lastBackup < 864e5) return;
+  await runBackup(false);
 }
 function exportCsv() {
   const cols = ['shortId', 'name', 'desc', 'tags', 'cat', 'sub', 'standort', 'status', 'brand', 'model', 'serial', 'ean', 'qty', 'condition', 'buyDate', 'price', 'value', 'verliehen_an', 'rueckgabe', 'link', 'notes'];
@@ -1268,7 +1441,7 @@ async function loadDemo() {
 // ---------- Einführung (Intro-Tour) ----------
 const GUIDE_URL = 'https://github.com/semock001/SmolInv/blob/main/ANLEITUNG.md';
 const INTRO = [
-  { t: 'Willkommen bei SmolInv', x: 'Hier inventarisierst du deinen Kram: fotografieren, wiederfinden, verleihen, verkaufen. Alles bleibt auf deinem Handy, gesichert wird in dein eigenes Google Drive.<br><br>Die Tour zeigt dir die wichtigsten Knöpfe.' },
+  { t: 'Willkommen bei SmolInv', x: 'Hier inventarisierst du deinen Kram: fotografieren, wiederfinden, verleihen, verkaufen. Alles bleibt auf deinem Handy, gesichert wird in dein eigenes Google Drive oder Dropbox.<br><br>Die Tour zeigt dir die wichtigsten Knöpfe.' },
   { sel: '#fab', t: 'Foto aufnehmen', x: 'Der wichtigste Knopf: Gegenstand fotografieren. Die KI schlägt Name, Beschreibung, Schlagwörter, Kategorie und Standort vor, du bestätigst nur noch.' },
   { sel: '#fabPlus', t: 'Weitere Wege', x: '<b>Serienmodus:</b> viele Fotos am Stück, die Daten ergänzt du später – einzeln oder alle nacheinander.<br><b>Galerie:</b> vorhandene Bilder übernehmen.<br><b>Ohne Bild:</b> Gegenstand nur mit Text anlegen.' },
   { sel: '#q', t: 'Suchen', x: 'Sucht in Name, Beschreibung, Schlagwörtern, Ort, Seriennummer und mehr.' },
@@ -1278,7 +1451,7 @@ const INTRO = [
   { sel: 'nav [data-v=leihe]', t: 'Verleih', x: 'Wer hat was? Beim Verleihen schickst du einen Link per WhatsApp oder – wenn die andere Person SmolInv nicht hat – einen Kalendertermin mit dem Rückgabedatum.' },
   { sel: 'nav [data-v=erinnerungen]', t: 'Termine', x: 'Rückgaben und Erinnerungen mit freiem Betreff, z. B. Prüfung, Wartung, Garantie endet.' },
   { sel: 'nav [data-v=mehr]', t: 'Mehr', x: 'Einstellungen, KI-Anbindung, Sicherung, Export und diese Einführung.' },
-  { t: 'KI kostenlos einrichten', x: `Ohne KI erkennt die App nur Barcodes. Mit Google Gemini bekommst du deutsche Namen, Beschreibungen und Kategorien – kostenlos:
+  { t: 'KI kostenlos einrichten', x: `Ohne KI erkennt die App nur Barcodes. Mit Google Gemini bekommst du Namen, Beschreibungen und Kategorien in deiner Sprache – kostenlos:
       <ol style="padding-left:20px;margin:8px 0">
         <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a> öffnen und mit deinem Google-Konto anmelden.</li>
         <li><b>„Get API key“ → „Create API key“</b> wählen und den Schlüssel kopieren.</li>
@@ -1288,9 +1461,9 @@ const INTRO = [
       <span class="hint">Im kostenlosen Tarif gilt ein Tageslimit, und Google darf die Fotos zur Verbesserung seiner Produkte nutzen. Der Schlüssel bleibt auf deinem Handy.</span>`, btn: ['Jetzt einrichten', () => { S.view = 'mehr'; render(); setTimeout(() => $('#aiP')?.focus(), 100); }] },
   { t: 'Daten sichern', x: `Deine Daten liegen nur auf diesem Handy. Sichere sie regelmäßig unter <b>Mehr → Sicherung</b>:
       <ul style="padding-left:20px;margin:8px 0">
-        <li><b>Sicherungsdatei speichern:</b> eine Datei inkl. Fotos – z. B. über „Teilen“ in Google Drive ablegen.</li>
-        <li><b>Automatisch auf Google Drive:</b> einmalig eine Google-Client-ID eintragen (ca. 10 Minuten, <a href="${GUIDE_URL}" target="_blank" rel="noopener">Anleitung</a>). Danach sichert die App beim Öffnen, wenn die letzte Sicherung älter als einen Tag ist.</li>
-        <li><b>Sicherung einspielen:</b> nach Handywechsel oder Neuinstallation.</li>
+        <li><b>Google Drive oder Dropbox:</b> Sicherungsziel wählen, „Verbinden“ tippen, fertig. Danach sichert die App beim Öffnen automatisch, wenn die letzte Sicherung älter als einen Tag ist.</li>
+        <li><b>Sicherungsdatei speichern:</b> eine Datei inkl. Fotos, die du selbst ablegst.</li>
+        <li><b>Wiederherstellen:</b> nach Handywechsel oder Neuinstallation direkt aus der Cloud oder aus der Datei.</li>
       </ul>`, btn: ['Zur Sicherung', () => { S.view = 'mehr'; render(); setTimeout(() => $('#bFile')?.scrollIntoView({ block: 'center' }), 100); }] },
   { t: 'Los geht’s!', x: 'Tippe auf 📷 und fotografiere deinen ersten Gegenstand.<br><br>Die Einführung findest du jederzeit wieder unter <b>Mehr → Einführung starten</b>.' },
 ];
@@ -1307,8 +1480,8 @@ function startIntro() {
     const below = r && r.top < innerHeight / 2;
     const noChecked = $('#iNo', ov)?.checked ?? !!S.meta.introDone;
     ov.innerHTML = spot + `<div class="i-card" style="${r ? (below ? `top:${Math.min(r.bottom + 14, innerHeight - 330)}px` : `bottom:${Math.max(innerHeight - r.top + 14, 12)}px`) : 'top:50%;transform:translateY(-50%)'}">
-      <div class="i-step">${i + 1} / ${INTRO.length}</div><h3>${st.t}</h3><div class="i-text">${st.x}</div>
-      ${st.btn ? `<button class="btn sec small" id="iAct" style="margin-top:8px">${st.btn[0]}</button>` : ''}
+      <div class="i-step" data-nt>${i + 1} / ${INTRO.length}</div><h3 data-nt>${t(st.t)}</h3><div class="i-text" data-nt>${t(st.x)}</div>
+      ${st.btn ? `<button class="btn sec small" id="iAct" style="margin-top:8px">${t(st.btn[0])}</button>` : ''}
       <label class="i-no"><input type="checkbox" id="iNo" ${noChecked ? 'checked' : ''}> Beim Start nicht mehr anzeigen</label>
       <div class="btns" style="margin-top:6px"><button class="btn sec small" id="iSkip">Schließen</button><span style="flex:1"></span>
         ${i ? '<button class="btn sec small" id="iBack">Zurück</button>' : ''}<button class="btn small" id="iNext">${i < INTRO.length - 1 ? 'Weiter' : 'Fertig'}</button></div></div>`;
@@ -1324,6 +1497,7 @@ function startIntro() {
 async function init() {
   document.body.innerHTML = `<header class="top" id="top"></header><main></main><button class="fab-mini" id="fabPlus" aria-label="Weitere Erfassungswege">+</button><button class="fab" id="fab" aria-label="Foto aufnehmen">📷</button><nav class="bottom"></nav><div id="print"></div>`;
   await load();
+  await loadLanguage(); startTranslator();
   let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
   if (framed) document.body.insertAdjacentHTML('afterbegin', `<div style="background:var(--warn-bg);color:var(--warn);font-size:13px;padding:8px 14px">Vorschau: Fotos über die Dateiauswahl gehen. Live-Scan, GPS, Downloads, WhatsApp und KI funktionieren nur in der installierten Version.</div>`);
   $('#fab').onclick = () => capture(S.filter.loc && S.view === 'inventar' ? { location: S.filter.loc } : {});
@@ -1333,7 +1507,7 @@ async function init() {
   if (!/^#[hr]=/.test(h) && !S.meta.introDone) setTimeout(startIntro, 400);
   if ((m = h.match(/^#h=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveHandover(m[1]); }
   else if ((m = h.match(/^#r=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveReturn(m[1]); }
-  if (S.meta.autoBackup && S.meta.gClientId && (!S.meta.lastBackup || Date.now() - S.meta.lastBackup > 864e5) && S.items.length) setTimeout(() => driveBackup(false), 3000);
+  setTimeout(autoBackupCheck, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 window.addEventListener('hashchange', () => { const m = location.hash.match(/^#([hr])=([\w-]+)/); if (m) { history.replaceState(null, '', location.pathname); (m[1] === 'h' ? receiveHandover : receiveReturn)(m[2]); } });

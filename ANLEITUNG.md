@@ -11,7 +11,8 @@
 - Verleihen (Person aus Kontakten oder frei angelegt), Rückgabe, Verschieben, Verkaufen (mit KI-Anzeigentext), verschenkt/entsorgt, Papierkorb (30 Tage)
 - Übergabe an andere: WhatsApp-Text mit App-Link, QR-Code zum Scannen, Kalendertermin (.ics) für Empfänger ohne App, Bestätigung und Rückgabemeldung zurück
 - Erinnerungen mit frei wählbarem Betreff und Wiederholung, Übersicht „Termine“, Export in den Kalender
-- Sicherung: Datei (inkl. Fotos) speichern oder teilen, Google-Drive-Sicherung (automatisch beim Öffnen, wenn älter als 24 h), CSV-Export, Einspielen
+- Sicherung: Google Drive oder Dropbox (automatisch beim Öffnen, wenn älter als 24 h, Wiederherstellen aus der Cloud), Sicherungsdatei, CSV-Export
+- Sprachen Deutsch und Englisch (erweiterbar), Zeitformat, Zeitzone, Währung
 
 ## Auf dem Android-Handy nutzen
 Die App braucht eine HTTPS-Adresse (für Kamera, GPS, Installation und Offline-Betrieb):
@@ -21,13 +22,37 @@ Die App braucht eine HTTPS-Adresse (für Kamera, GPS, Installation und Offline-B
 
 Wichtig: Alle Daten liegen nur auf dem Handy, im Speicher dieser Web-App. Vor einer Neuinstallation von Chrome oder dem Löschen von Website-Daten immer zuerst sichern.
 
-## Google-Drive-Sicherung einrichten (einmalig, ca. 10 Minuten)
-1. https://console.cloud.google.com → neues Projekt anlegen.
-2. „APIs & Dienste“ → „Bibliothek“ → „Google Drive API“ aktivieren.
-3. „OAuth-Zustimmungsbildschirm“: Typ „Extern“, App-Name eintragen und dich selbst als Testnutzer hinzufügen.
-4. „Anmeldedaten“ → „OAuth-Client-ID“ → Typ „Webanwendung“ → unter „Autorisierte JavaScript-Quellen“ die Adresse der App eintragen (z. B. https://deinname.github.io).
-5. Die Client-ID in der App unter „Mehr → Google OAuth Client-ID“ eintragen.
-Die Sicherungen landen im Drive-Ordner „Inventar-Backup“. Die App behält die letzten 10 Sicherungen.
+## Sicherung (Google Drive oder Dropbox)
+Unter **Mehr → Sicherung** das Sicherungsziel wählen und **Verbinden** tippen:
+- **Google Drive:** Google-Anmeldung bestätigen. Die Sicherungen liegen im Drive-Ordner „SmolInv-Backup“. Die App sieht nur Dateien, die sie selbst angelegt hat.
+- **Dropbox:** Nach „Zulassen“ zeigt Dropbox einen Zugangscode; diesen in SmolInv einfügen. Die Sicherungen liegen im Ordner „Apps/SmolInv“.
+- Mit „Automatisch sichern“ sichert die App beim Öffnen, wenn die letzte Sicherung älter als 24 Stunden ist (Dropbox ohne Rückfrage, Google nach einem Tipp auf „Jetzt sichern“).
+- Es bleiben die letzten 10 Sicherungen erhalten. KI-Schlüssel und Anmeldedaten werden nie mitgesichert.
+- **Wiederherstellen:** „Aus der Cloud wiederherstellen“ zeigt alle Sicherungen, neueste zuerst.
+
+## Für Betreiber: App-Kennungen einrichten (einmalig)
+Damit Nutzer nur noch „Verbinden“ tippen müssen, braucht die veröffentlichte App je Dienst eine öffentliche Kennung. Sie wird in `src/config.js` eingetragen (keine Geheimnisse, kein App-Secret).
+
+**Google Drive (ca. 10 Minuten)**
+1. https://console.cloud.google.com → neues Projekt „SmolInv“.
+2. „APIs & Dienste → Bibliothek“ → **Google Drive API** aktivieren.
+3. „Google Auth Platform“ bzw. „OAuth-Zustimmungsbildschirm“: Typ **Extern**, App-Name, Support-E-Mail, Logo, Link zur Datenschutzerklärung; Bereich nur `…/auth/drive.file`.
+4. „Clients“ → **OAuth-Client-ID** → Typ **Webanwendung** → „Autorisierte JavaScript-Quellen“: `https://semock001.github.io`.
+5. Client-ID in `src/config.js` bei `googleClientId` eintragen.
+6. Solange die App im Status „Testing“ ist: nur eingetragene Testnutzer, Anmeldung läuft nach 7 Tagen ab. Für alle Nutzer: „App veröffentlichen“ und Markenprüfung durchlaufen.
+
+**Dropbox (ca. 5 Minuten)**
+1. https://www.dropbox.com/developers/apps → **Create app**.
+2. **Scoped access**, Zugriffsart **App folder**, Name z. B. „SmolInv“.
+3. Reiter **Permissions**: `files.content.write` und `files.content.read` aktivieren, „Submit“.
+4. Reiter **Settings**: den **App key** kopieren (das App-Secret wird nicht gebraucht). Bei „Allow public clients (Implicit Grant & PKCE)“ **Allow** wählen.
+5. App-Key in `src/config.js` bei `dropboxAppKey` eintragen.
+6. Neue Dropbox-Apps sind im Entwicklungsstatus auf eine begrenzte Nutzerzahl beschränkt; für mehr Nutzer in der App-Konsole „Apply for production“.
+
+Zum Testen ohne Code-Änderung lassen sich beide Kennungen auch unter „Mehr → Sicherung → Eigene App-Kennungen“ eintragen.
+
+## Sprache, Zeitformat, Zeitzone, Währung
+Unter **Mehr → Sprache & Region**. „System“ übernimmt die Einstellung des Handys. Weitere Sprachen lassen sich über den Ordner `i18n/` ergänzen (siehe `i18n/README.md`).
 
 ## Cloud-KI (kostenlos mit Google Gemini)
 1. https://aistudio.google.com/apikey öffnen und mit dem Google-Konto anmelden.

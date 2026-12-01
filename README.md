@@ -8,8 +8,14 @@ Foto rein, KI schlägt Name, Beschreibung, Schlagwörter, Kategorie und Standort
 
 Details zu Funktionen, Drive-Einrichtung und KI-Schlüsseln: [ANLEITUNG.md](ANLEITUNG.md)
 
+## Übersetzen
+
+SmolInv gibt es auf Deutsch und Englisch. Neue Sprachen kann jeder als JSON-Datei beitragen – Anleitung in [i18n/README.md](i18n/README.md).
+
 ## Aufbau
-- `src/` – Quellcode (app.js, style.css, manifest, Service Worker, Icon)
+- `src/` – Quellcode (app.js, config.js, style.css, manifest, Service Worker, Icons)
+- `i18n/` – Sprachdateien
+- `tools/` – Build-Hilfen: Symbol, Übersetzungs-Werkzeuge
 - `build.py` – baut `index.html` (eine Datei, inkl. QR-Bibliothek aus `tools/`) und kopiert die übrigen Dateien ins Hauptverzeichnis
 - Hauptverzeichnis – die ausgelieferte App (GitHub Pages)
 
