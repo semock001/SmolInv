@@ -10,7 +10,7 @@ Details zu Funktionen, Drive-Einrichtung und KI-Schlüsseln: [ANLEITUNG.md](ANLE
 
 ## Übersetzen
 
-SmolInv gibt es auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch (Brasilien). Spanisch, Französisch und Portugiesisch sind KI-übersetzt und noch nicht von Muttersprachlern geprüft – Korrekturen sind willkommen. Neue Sprachen kann jeder als JSON-Datei beitragen – Anleitung in [i18n/README.md](i18n/README.md).
+SmolInv gibt es auf Deutsch, Englisch, Spanisch, Französisch, Portugiesisch (Brasilien), Indonesisch, Chinesisch (vereinfacht), Hindi und Bengalisch. Alle Sprachen außer Deutsch und Englisch sind KI-übersetzt und noch nicht von Muttersprachlern geprüft – Korrekturen sind willkommen. Neue Sprachen kann jeder als JSON-Datei beitragen – Anleitung in [i18n/README.md](i18n/README.md).
 
 ## Aufbau
 - `src/` – Quellcode (app.js, config.js, style.css, manifest, Service Worker, Icons)

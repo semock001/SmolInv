@@ -58,5 +58,9 @@ Mit deiner Übersetzung stimmst du zu, dass sie unter der Lizenz des Projekts (A
 | es | Español | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
 | fr | Français | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
 | pt | Português (Brasil) | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
+| id | Bahasa Indonesia | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
+| zh | 简体中文 | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
+| hi | हिन्दी | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
+| bn | বাংলা | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
 
 Korrekturen an einer bestehenden Sprache: einfach die Werte in der Datei ändern und einen Pull Request stellen.

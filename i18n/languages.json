@@ -3,5 +3,9 @@
  {"code": "en", "name": "English", "english": "English", "locale": "en-GB", "dir": "ltr"},
  {"code": "es", "name": "Español", "english": "Spanish", "locale": "es-ES", "dir": "ltr"},
  {"code": "fr", "name": "Français", "english": "French", "locale": "fr-FR", "dir": "ltr"},
- {"code": "pt", "name": "Português (Brasil)", "english": "Portuguese (Brazil)", "locale": "pt-BR", "dir": "ltr"}
+ {"code": "pt", "name": "Português (Brasil)", "english": "Portuguese (Brazil)", "locale": "pt-BR", "dir": "ltr"},
+ {"code": "id", "name": "Bahasa Indonesia", "english": "Indonesian", "locale": "id-ID", "dir": "ltr"},
+ {"code": "zh", "name": "简体中文", "english": "Chinese (Simplified)", "locale": "zh-CN", "dir": "ltr"},
+ {"code": "hi", "name": "हिन्दी", "english": "Hindi", "locale": "hi-IN", "dir": "ltr"},
+ {"code": "bn", "name": "বাংলা", "english": "Bengali", "locale": "bn-BD", "dir": "ltr"}
 ]
