@@ -448,7 +448,7 @@ async function handleScannedCode(code) {
   if ((m = code.match(/#r=([\w-]+)/))) return receiveReturn(m[1]);
   const hit = S.items.find(i => i.ean === code || i.serial === code);
   if (hit) return openItem(hit);
-  toast('Unbekannter Code: ' + code.slice(0, 40));
+  toast(t('Unbekannter Code: {0}', code.slice(0, 40)));
 }
 
 // ---------- UI: Sheet ----------
@@ -642,7 +642,7 @@ function addMenu() {
 // Gegenstand als Entwurf speichern (Serienmodus / mehrere Galerie-Bilder)
 async function saveDraftFromPhoto(ph, prefill) {
   const it = newDraft(prefill); delete it._photos;
-  it.draft = true; it.shortId = nextShortId(); it.name = 'Neuer Gegenstand ' + it.shortId; it.createdAt = Date.now();
+  it.draft = true; it.shortId = nextShortId(); it.name = t('Neuer Gegenstand {0}', it.shortId); it.createdAt = Date.now();
   const pid = uid(); await DB.put('photos', { id: pid, data: ph.full }); it.photos = [pid]; it.thumb = ph.thumb;
   try { applyCodes(it, await detectCodes(ph.img, true)); } catch (e) {}
   hist(it, 'erfasst', 'im Serienmodus fotografiert' + (it.location ? ' in ' + locPath(it.location) : ''));
@@ -752,7 +752,7 @@ async function itemForm(it, aiInfo = '', queue = null, onCancel = null) {
       for (const f of await pickPhotoSource()) {
         const p = await processPhoto(f); entries.push({ full: p.full, thumb: p.thumb }); drawPhotos();
         try { const codes = await detectCodes(p.img); const tmp = { serial: $('#fSerial', sh.el).value }; applyCodes(tmp, codes); if (tmp.serial) $('#fSerial', sh.el).value = tmp.serial; if (tmp.ean) $('#fEan', sh.el).value = tmp.ean;
-          if (codes.length) { $('details', sh.el).open = true; toast('Erkannt: ' + codes.map(c => c.value).join(', ')); } } catch (e) {}
+          if (codes.length) { $('details', sh.el).open = true; toast(t('Erkannt: {0}', codes.map(c => c.value).join(', '))); } } catch (e) {}
       }
     };
   };
@@ -836,7 +836,7 @@ async function openItem(it) {
     A('Bearbeiten / Bilder', () => itemForm(it)); A('QR-Etikett', () => printLabels([it]));
     if (it.status !== 'reparatur' && it.status === 'verfuegbar') A('In Reparatur', async () => { it.status = 'reparatur'; hist(it, 'status', 'in Reparatur'); await saveItem(it); render(); });
     if (it.status === 'reparatur') A('Repariert', async () => { it.status = 'verfuegbar'; hist(it, 'status', 'zurück aus Reparatur'); await saveItem(it); render(); });
-    A('Verschenkt/entsorgt', async () => { if (await confirmBox('Als verschenkt/entsorgt markieren?')) { it.status = 'weg'; hist(it, 'weg', 'verschenkt/entsorgt'); await saveItem(it); render(); } });
+    A(t('Verschenkt/entsorgt'), async () => { if (await confirmBox('Als verschenkt/entsorgt markieren?')) { it.status = 'weg'; hist(it, 'weg', 'verschenkt/entsorgt'); await saveItem(it); render(); } });
     A('Löschen', () => softDelete(it), 'danger');
   }
   $('#addRem', sh.el).onclick = () => { sh.close(true); reminderForm(it); };
@@ -927,7 +927,7 @@ function sellItem(it) {
     if (!AI.hasCloud) { ta.value = `${t('{0} zu verkaufen', it.name)}\n\n${it.desc || ''}\n${it.condition ? t('Zustand') + ': ' + t(it.condition) + '\n' : ''}${t('Preis')}: ${fmtEUR($('#sP', sh.el).value) || t('VB')}\n${t('Privatverkauf, keine Garantie oder Rücknahme.')}`; toast('Vorlage ohne KI – Cloud-KI unter „Mehr“ koppeln'); return; }
     ta.value = 'Wird erstellt …';
     try { ta.value = await AI.text(`Schreibe einen kurzen, ehrlichen Kleinanzeigen-Text (Titel + 4-6 Zeilen + Preisvorschlag in ${S.meta.currency || 'EUR'} basierend auf üblichen Gebrauchtpreisen) für:\n${base}\nAngegebener Preis: ${$('#sP', sh.el).value || 'keiner'}. Ohne Markdown. ${outLangNote()}`); }
-    catch (e) { ta.value = 'Fehler: ' + e.message; }
+    catch (e) { ta.value = t('Fehler: {0}', e.message); }
   };
   $('#sMark', sh.el).onclick = async () => { it.status = 'verkauf'; hist(it, 'status', 'zum Verkauf angeboten'); await saveItem(it); sh.close(true); render(); };
   const done = async share => {

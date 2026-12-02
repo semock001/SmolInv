@@ -12,7 +12,7 @@
 - Übergabe an andere: WhatsApp-Text mit App-Link, QR-Code zum Scannen, Kalendertermin (.ics) für Empfänger ohne App, Bestätigung und Rückgabemeldung zurück
 - Erinnerungen mit frei wählbarem Betreff und Wiederholung, Übersicht „Termine“, Export in den Kalender
 - Sicherung: Google Drive oder Dropbox (automatisch beim Öffnen, wenn älter als 24 h, Wiederherstellen aus der Cloud), Sicherungsdatei, CSV-Export
-- Sprachen Deutsch und Englisch (erweiterbar), Zeitformat, Zeitzone, Währung
+- Sprachen Deutsch, Englisch, Spanisch, Französisch, Portugiesisch (erweiterbar), Zeitformat, Zeitzone, Währung
 
 ## Auf dem Android-Handy nutzen
 Die App braucht eine HTTPS-Adresse (für Kamera, GPS, Installation und Offline-Betrieb):

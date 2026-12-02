@@ -15,7 +15,7 @@ Aufbau einer Sprachdatei:
 
 ```json
 {
- "_meta": { "code": "fr", "name": "Français", "english": "French", "locale": "fr-FR", "dir": "ltr", "translators": ["dein-name"] },
+ "_meta": { "code": "it", "name": "Italiano", "english": "Italian", "locale": "it-IT", "dir": "ltr", "translators": ["dein-name"] },
  "strings":  { "Speichern": "Enregistrer", "…": "…" },
  "patterns": { "{0} Einträge{1}": "{0} entrées{1}" }
 }
@@ -32,7 +32,7 @@ Aufbau einer Sprachdatei:
 
 1. `en.json` kopieren und als `<code>.json` speichern, z. B. `fr.json` (Sprachcode nach ISO 639-1).
 2. `_meta` anpassen und alle Werte unter `strings` und `patterns` übersetzen. Unklar, was gemeint ist? Der Schlüssel ist der deutsche Text, der englische Wert hilft beim Verständnis.
-3. Einen Eintrag in `languages.json` ergänzen: `{"code": "fr", "name": "Français", "english": "French", "locale": "fr-FR", "dir": "ltr"}`.
+3. Einen Eintrag in `languages.json` ergänzen: `{"code": "it", "name": "Italiano", "english": "Italian", "locale": "it-IT", "dir": "ltr"}`.
 4. Prüfen: `python3 tools/i18n_check.py fr` – zeigt fehlende Texte und falsche Platzhalter.
 5. Pull Request auf GitHub öffnen. Nach dem Zusammenführen ist die Sprache sofort in der App wählbar – ein Neubau der App ist nicht nötig.
 
@@ -48,3 +48,15 @@ python3 tools/i18n_check.py     # fehlende Übersetzungen je Sprache anzeigen
 Elemente mit Nutzerdaten, die nie übersetzt werden dürfen, bekommen das Attribut `data-nt`.
 
 Mit deiner Übersetzung stimmst du zu, dass sie unter der Lizenz des Projekts (AGPL-3.0) veröffentlicht wird.
+
+## Vorhandene Sprachen
+
+| Code | Sprache | Status |
+| --- | --- | --- |
+| de | Deutsch | Quelltext |
+| en | English | vollständig |
+| es | Español | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
+| fr | Français | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
+| pt | Português (Brasil) | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
+
+Korrekturen an einer bestehenden Sprache: einfach die Werte in der Datei ändern und einen Pull Request stellen.

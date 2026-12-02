@@ -646,7 +646,11 @@
   "📷 Kamera": "📷 Camera",
   "📷 Nächstes Foto": "📷 Next photo",
   "📸 Serienmodus": "📸 Series mode",
-  "🖼 Aus der Galerie": "🖼 From gallery"
+  "🖼 Aus der Galerie": "🖼 From gallery",
+  "Unbekannter Code: {0}": "Unknown code: {0}",
+  "Neuer Gegenstand {0}": "New item {0}",
+  "Erkannt: {0}": "Detected: {0}",
+  "Verschenkt/entsorgt": "Given away/disposed of"
  },
  "patterns": {
   ", zurück bis {0}": ", back by {0}",
