@@ -52,7 +52,7 @@ Damit Nutzer nur noch „Verbinden“ tippen müssen, braucht die veröffentlich
 Zum Testen ohne Code-Änderung lassen sich beide Kennungen auch unter „Mehr → Sicherung → Eigene App-Kennungen“ eintragen.
 
 ## Sprache, Zeitformat, Zeitzone, Währung
-Unter **Mehr → Sprache & Region**. „System“ übernimmt die Einstellung des Handys. Weitere Sprachen lassen sich über den Ordner `i18n/` ergänzen (siehe `i18n/README.md`).
+Unter **Mehr → Sprache & Region**. „System“ übernimmt die Einstellung des Handys. Solange unter „Mein Name“ nichts eingetragen ist, erscheinst du in der gewählten Sprache als „Ich“, „Me“, „Yo“, „Moi“ bzw. „Eu“. Weitere Sprachen lassen sich über den Ordner `i18n/` ergänzen (siehe `i18n/README.md`).
 
 ## Cloud-KI (kostenlos mit Google Gemini)
 1. https://aistudio.google.com/apikey öffnen und mit dem Google-Konto anmelden.
@@ -65,6 +65,12 @@ Weitere Anbieter:
 - Anthropic: API-Schlüssel von console.anthropic.com, Standardmodell claude-sonnet-5-5
 - OpenAI: Schlüssel von platform.openai.com, Standardmodell gpt-4o-mini
 Der Schlüssel bleibt auf dem Gerät und wird nicht mit gesichert.
+
+### Beschreibungsstil und eigene Anweisungen
+Unter **Mehr → KI-Erkennung**:
+- **Beschreibungsstil:** Standard (2–3 Sätze, 5–10 Schlagwörter), Kurz & knapp (1 Satz, 3–5 Schlagwörter) oder Ausführlich (4–6 Sätze mit technischen Daten und Zubehör, 8–12 Schlagwörter).
+- **Eigene Anweisungen:** bis zu 500 Zeichen, die zusätzlich an die KI gehen, z. B. „Werkzeug immer mit Spannung und Akkutyp nennen“ oder „Bücher mit Autor und ISBN“. Antwortformat, Feldnamen und Kategorienliste bleiben fest, damit die Felder weiter richtig befüllt werden.
+Beides wird mit gesichert, der API-Schlüssel nicht.
 
 ## Grenzen des Prototyps
 - Die On-Device-Erkennung (MobileNet) liefert nur grobe englische Begriffe; die native Version nutzt dafür ML Kit.

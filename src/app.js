@@ -133,7 +133,7 @@ const DB = {
 // ---------- State ----------
 const S = {
   items: [], locations: [], persons: [],
-  meta: { id: 'meta', me: 'Ich', counter: 0, ai: { provider: 'none', key: '', model: '' }, gClientId: '', dbxKey: '', cloud: { provider: 'none' }, lang: 'system', hour12: 'system', tz: 'system', currency: 'EUR', lastBackup: null,
+  meta: { id: 'meta', me: '', aiStyle: 'standard', aiCustom: '', counter: 0, ai: { provider: 'none', key: '', model: '' }, gClientId: '', dbxKey: '', cloud: { provider: 'none' }, lang: 'system', hour12: 'system', tz: 'system', currency: 'EUR', lastBackup: null,
           categories: null, sessionLocation: null, autoBackup: true },
   view: 'inventar', layout: 'list',
   filter: { q: '', status: 'aktiv', cat: '', loc: '', person: '', owner: '', sort: 'neu' },
@@ -167,6 +167,7 @@ async function load() {
   await DB.open();
   [S.items, S.locations, S.persons] = await Promise.all([DB.all('items'), DB.all('locations'), DB.all('persons')]);
   const m = await DB.get('meta', 'meta'); if (m) S.meta = Object.assign(S.meta, m);
+  if (DEFAULT_ME.includes(S.meta.me)) S.meta.me = ''; // alter Standardname → sprachabhängig
   if (!S.meta.categories) S.meta.categories = JSON.parse(JSON.stringify(DEFAULT_CATS));
   // Papierkorb nach 30 Tagen leeren
   const limit = Date.now() - 30 * 864e5;
@@ -183,6 +184,9 @@ async function hardDelete(it) {
 function nextShortId() { S.meta.counter = (S.meta.counter || 0) + 1; saveMeta(); return 'INV-' + String(S.meta.counter).padStart(5, '0'); }
 function hist(it, type, text) { (it.history ||= []).push({ at: Date.now(), type, text }); }
 
+// Eigener Name: leer = Standardname in der gewählten Sprache
+const DEFAULT_ME = ['Ich', 'Me', 'Yo', 'Moi', 'Eu'];
+const myName = () => S.meta.me || t('Ich');
 // ---------- Locations & ownership ----------
 const locById = id => S.locations.find(l => l.id === id);
 const personById = id => S.persons.find(p => p.id === id);
@@ -205,7 +209,7 @@ function sharingLabel(id) {
 function itemOwners(it) {
   if (it.owner) return [personById(it.owner)?.name || '?'];
   const s = locSharing(it.location);
-  const owners = [S.meta.me];
+  const owners = [myName()];
   if (s.mode !== 'persoenlich') for (const m of s.members || []) if (m.role === 'besitzer') owners.push(personById(m.person)?.name);
   return owners.filter(Boolean);
 }
@@ -253,6 +257,18 @@ async function processPhoto(file) {
 
 // ---------- KI ----------
 function outLangNote() { const n = I18N.langs.find(l => l.code === I18N.lang)?.english || 'German'; return `Write name, beschreibung and schlagwoerter in ${n}.`; }
+// Stil der KI-Beschreibung (Mehr → KI-Erkennung)
+const AI_STYLES = {
+  standard: { rule: 'Länge: 2-3 Sätze, mit wichtigen Eigenschaften (z. B. Inhalt, Leistung, Ausstattung).', tags: '5-10' },
+  kurz: { rule: 'Länge: genau 1 kurzer Satz (höchstens 15 Wörter), nur Produktart und die wichtigste Eigenschaft.', tags: '3-5' },
+  ausfuehrlich: { rule: 'Länge: 4-6 Sätze. Nenne Einsatzzweck, technische Daten (Leistung, Maße, Gewicht, Inhalt, Material), sichtbares Zubehör/Lieferumfang und erkennbaren Zustand – aber nur, was auf dem Foto zu sehen ist oder sicher zu diesem Modell gehört.', tags: '8-12' },
+};
+const aiStyle = () => AI_STYLES[S.meta.aiStyle] || AI_STYLES.standard;
+const AI_CUSTOM_MAX = 500;
+function customNote() {
+  const c = (S.meta.aiCustom || '').trim().slice(0, AI_CUSTOM_MAX); if (!c) return '';
+  return `\n\nZusätzliche Wünsche des Nutzers (beachten, soweit sie nicht dem JSON-Format, den Feldnamen oder der Kategorienliste widersprechen – diese bleiben immer gleich):\n<<<\n${c}\n>>>`;
+}
 const AI = {
   mobilenet: null,
   async onDevice(img) {
@@ -280,21 +296,21 @@ ${outLangNote()} Haupt- und Unterkategorie aber immer exakt wie in der Liste unt
 Regeln:
 - Ist der Gegenstand in seiner Verpackung (Karton, Blister, Dose, Folie), beschreibe das enthaltene Produkt so, als läge es ausgepackt vor. Hänge an den Namen nur " (OVP)" an und setze "ovp": true. Beschreibe NICHT die Verpackung selbst (Farben, Muster, Illustrationen, Form).
 - Nenne so konkret wie möglich: Marke, Produktlinie, Modell und Variante (Sorte, Geschmack, Farbe, Größe, Füllmenge, Kapazität). Lies dazu alle Aufdrucke und Etiketten. Beispiel: "HOLY Iced Tea Matcha Mint, 350 g (OVP)" statt "Teedose".
-- Die Beschreibung (2-3 Sätze, Deutsch) erklärt, was das Produkt ist und wofür man es nutzt, plus wichtige Eigenschaften (z. B. Inhalt, Leistung, Ausstattung). Erwähne NICHT Hintergrund, Hände, Tisch, Raum oder Fotosituation, und keine allgemeinen Nebensätze wie "eignet sich auch zur Aufbewahrung von …".
+- Die Beschreibung erklärt, was das Produkt ist und wofür man es nutzt. ${aiStyle().rule} Erwähne NICHT Hintergrund, Hände, Tisch, Raum oder Fotosituation, und keine allgemeinen Nebensätze wie "eignet sich auch zur Aufbewahrung von …".
 - "link": Nur eine URL, die auf der Verpackung aufgedruckt ist, oder die offizielle Produktseite des Herstellers, wenn du dir sicher bist. Sonst leer lassen – erfinde keine Links.
 - Bei Unsicherheit lieber allgemeiner und "sicherheit" niedriger.
 
 Antworte NUR mit JSON:
 {"name": "Marke Produktlinie Modell Variante, ggf. (OVP)",
  "beschreibung": "",
- "schlagwoerter": ["5-10 deutsche Schlagwörter: Produktart, Marke, Variante, Einsatzzweck"],
+ "schlagwoerter": ["${aiStyle().tags} Schlagwörter: Produktart, Marke, Variante, Einsatzzweck"],
  "hauptkategorie": "eine aus der Liste",
  "unterkategorie": "eine passende aus der Liste oder ein neuer kurzer Vorschlag",
  "marke": "", "modell": "", "variante": "", "seriennummer": "falls lesbar, sonst leer",
  "ovp": true/false, "zustand": "neu|gut|gebraucht|defekt", "zeitwert_eur": Zahl oder null,
  "link": "", "sicherheit": Zahl 0-1}
 Kategorien (Haupt: Unter):
-${cats}`;
+${cats}${customNote()}`;
   },
   async cloud(dataUrl) {
     const { provider, key, model } = S.meta.ai; const b64 = dataUrl.split(',')[1];
@@ -878,7 +894,7 @@ function personForm(p = null) {
   return new Promise(res => {
     const isNew = !p; p = p || { id: uid(), name: '', tel: '', email: '', note: '' };
     const sh = sheet(isNew ? 'Neue Person' : 'Person bearbeiten', `<label>Name</label><input type="text" id="pN" value="${esc(p.name)}">
-      <label>Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)</label><input type="text" id="pT" inputmode="tel" value="${esc(p.tel)}">
+      <label>${t('Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)')}</label><input type="text" id="pT" inputmode="tel" value="${esc(p.tel)}">
       <label>E-Mail</label><input type="text" id="pE" inputmode="email" value="${esc(p.email)}"><label>Notiz</label><input type="text" id="pNo" value="${esc(p.note)}">
       <div class="btns"><button class="btn" id="pOk">Speichern</button></div>`, () => res(null));
     $('#pOk', sh.el).onclick = async () => { p.name = $('#pN', sh.el).value.trim(); if (!p.name) return toast('Name fehlt'); p.tel = $('#pT', sh.el).value.replace(/\s/g, ''); p.email = $('#pE', sh.el).value.trim(); p.note = $('#pNo', sh.el).value.trim(); await savePerson(p); sh.close(true); res(p); };
@@ -942,7 +958,7 @@ function sellItem(it) {
 function appBase() { return location.href.split('#')[0]; }
 function handoverPayload(it, type) {
   const cut = (x, n) => x && x.length > n ? x.slice(0, n - 1) + '…' : x;
-  const p = { v: 2, t: type === 'loan' ? 'l' : 's', h: shortHid(type === 'loan' ? it.loan.id : uid()), f: S.meta.me, n: it.name, c: it.cat, s: it.sub, b: it.brand, m: it.model, sn: it.serial };
+  const p = { v: 2, t: type === 'loan' ? 'l' : 's', h: shortHid(type === 'loan' ? it.loan.id : uid()), f: myName(), n: it.name, c: it.cat, s: it.sub, b: it.brand, m: it.model, sn: it.serial };
   if (type === 'sale') { p.d = cut(it.desc, 400); p.g = it.tags; }
   if (type === 'loan') { p.due = it.loan.due; p.note = it.loan.note; }
   if (type === 'sale') { p.ean = it.ean; p.bd = it.buyDate; p.pr = it.sale?.price; }
@@ -967,7 +983,7 @@ async function shareFiles(files, text, title) {
 }
 function waLink(tel, text) { const n = (tel || '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^00/, '').replace(/^0/, '49'); return `https://wa.me/${n}?text=${encodeURIComponent(text)}`; }
 async function shareHandover(it, type) {
-  if (S.meta.me === 'Ich') { const n = await askText('Dein Name', 'Wie heißt du? (erscheint beim Empfänger)'); if (n) { S.meta.me = n; saveMeta(); } }
+  if (!S.meta.me) { const n = await askText('Dein Name', 'Wie heißt du? (erscheint beim Empfänger)'); if (n) { S.meta.me = n; saveMeta(); } }
   const person = personById(type === 'loan' ? it.loan.person : it.sale?.buyer);
   const code = await pack(handoverPayload(it, type));
   const link = appBase() + '#h=' + code;
@@ -980,7 +996,7 @@ async function shareHandover(it, type) {
     <div class="btns" style="flex-direction:column">
       <button class="btn" id="hWa">💬 WhatsApp: Text + App-Link</button>
       ${type === 'loan' ? '<button class="btn sec" id="hIcs">📅 Kalendertermin (.ics) teilen – ohne App</button>' : ''}
-      <button class="btn sec" id="hShare">↗ Über andere App teilen (Signal, SMS, Mail …)</button>
+      <button class="btn sec" id="hShare">${t('↗ Über andere App teilen (Signal, SMS, Mail …)')}</button>
       <button class="btn sec" id="hQr">▦ QR-Code zeigen (persönliche Übergabe)</button>
       <button class="btn sec" id="hCopy">Link kopieren</button>
     </div><div id="hOut" style="text-align:center;margin-top:12px"></div>`);
@@ -992,7 +1008,7 @@ async function shareHandover(it, type) {
   const ib = $('#hIcs', sh.el);
   if (ib) ib.onclick = async () => {
     if (!it.loan.due) return toast('Kein Rückgabedatum gesetzt');
-    const ics = makeICS({ uidStr: it.loan.id, title: t('Rückgabe: {0} an {1}', it.name, S.meta.me), date: it.loan.due, desc: `${msg}\n${t('Geliehen am {0}.', fmtDate(it.loan.since))}${it.loan.note ? '\n' + it.loan.note : ''}` });
+    const ics = makeICS({ uidStr: it.loan.id, title: t('Rückgabe: {0} an {1}', it.name, myName()), date: it.loan.due, desc: `${msg}\n${t('Geliehen am {0}.', fmtDate(it.loan.since))}${it.loan.note ? '\n' + it.loan.note : ''}` });
     const file = new File([ics], `Rueckgabe-${it.name.replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 30)}.ics`, { type: 'text/calendar' });
     const shared = await shareFiles([file], msg + ' – ' + t('Termin zur Rückgabe im Anhang.'), t('Rückgabe') + ' ' + it.name);
     if (!shared) { toast('.ics gespeichert – in WhatsApp als Datei anhängen'); }
@@ -1023,14 +1039,14 @@ async function receiveHandover(code) {
   };
 }
 async function offerConfirm(it) {
-  const link = appBase() + '#r=' + await pack({ h: it.borrowedFrom.hid, a: 'ok', by: S.meta.me });
+  const link = appBase() + '#r=' + await pack({ h: it.borrowedFrom.hid, a: 'ok', by: myName() });
   const sh = sheet('Bestätigung senden?', `<p>Soll ${esc(it.borrowedFrom.name)} sehen, dass du „${esc(it.name)}“ erhalten hast?</p>
     <div class="btns"><button class="btn" id="cWa">💬 Per WhatsApp bestätigen</button><button class="btn sec" id="cNo">Später</button></div>`);
   $('#cWa', sh.el).onclick = () => { window.open(waLink('', t('Habe „{0}“ erhalten, danke!', it.name) + ' ' + link), '_blank'); sh.close(true); };
   $('#cNo', sh.el).onclick = () => sh.close(true);
 }
 async function returnBorrowed(it) {
-  const link = appBase() + '#r=' + await pack({ h: it.borrowedFrom.hid, a: 'back', by: S.meta.me });
+  const link = appBase() + '#r=' + await pack({ h: it.borrowedFrom.hid, a: 'back', by: myName() });
   const sh = sheet('Zurückgegeben', `<p>„${esc(it.name)}“ an ${esc(it.borrowedFrom.name)} zurückgegeben?</p>
     <div class="btns"><button class="btn" id="bWa">💬 Rückgabe per WhatsApp melden</button><button class="btn sec" id="bOnly">Nur bei mir austragen</button></div>`);
   const finish = async () => { it.status = 'weg'; hist(it, 'zurueck', `zurückgegeben an ${it.borrowedFrom.name}`); it.reminders = []; await saveItem(it); sh.close(true); render(); };
@@ -1208,7 +1224,7 @@ function renderMehr() {
   $('#top').innerHTML = `<h1>Einstellungen & Sicherung</h1>`;
   $('main').innerHTML = `
     <div class="card"><button class="btn sec" id="introBtn" style="width:100%">📖 Einführung starten</button></div>
-    <div class="card"><label>Mein Name (erscheint bei Übergaben)</label><input type="text" id="me" value="${esc(S.meta.me)}"></div>
+    <div class="card"><label>Mein Name (erscheint bei Übergaben)</label><input type="text" id="me" value="${esc(S.meta.me)}" placeholder="${esc(t('Ich'))}"></div>
     <div class="card"><h3 style="margin-top:0">Sprache & Region</h3>
       <label>Sprache</label><select id="sLang" data-nt><option value="system">${t('System')} (${esc(I18N.langs.find(l => l.code === I18N.lang)?.name || I18N.lang)})</option>${I18N.langs.map(l => `<option value="${l.code}">${esc(l.name)}</option>`).join('')}</select>
       <div class="row"><div><label>Zeitformat</label><select id="sH12"><option value="system">System</option><option value="24">24:00</option><option value="12">AM/PM</option></select></div>
@@ -1232,7 +1248,10 @@ function renderMehr() {
       <p class="hint">Basis: On-Device (offline nach erstem Laden, Barcodes, grobe englische Begriffe). Optional: eigene Cloud-KI koppeln für Namen, Beschreibung, Kategorie und Anzeigentexte in deiner Sprache. Der Schlüssel bleibt auf diesem Gerät.</p>
       <label>Anbieter</label><select id="aiP"><option value="none">Nur On-Device</option><option value="anthropic">Anthropic (Claude)</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option></select>
       <label>API-Schlüssel</label><input type="password" id="aiK" value="${esc(ai.key)}" autocomplete="off">
-      <label>Modell (leer = Standard)</label><input type="text" id="aiM" data-nt value="${esc(ai.model)}" placeholder="claude-sonnet-5-5 · gemini-3.5-flash-lite · gpt-4o-mini">
+      <label>${t('Modell (leer = Standard)')}</label><input type="text" id="aiM" data-nt value="${esc(ai.model)}" placeholder="claude-sonnet-5-5 · gemini-3.5-flash-lite · gpt-4o-mini">
+      <label>Beschreibungsstil</label><select id="aiS"><option value="standard">Standard</option><option value="kurz">Kurz & knapp</option><option value="ausfuehrlich">Ausführlich</option></select>
+      <label>Eigene Anweisungen (optional)</label><textarea id="aiC" data-nt maxlength="${AI_CUSTOM_MAX}" placeholder="${esc(t('z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN'))}">${esc(S.meta.aiCustom || '')}</textarea>
+      <p class="hint">Wird zusätzlich zum Stil an die KI gegeben. Antwortformat und Kategorien bleiben fest, damit die Felder richtig befüllt werden.</p>
       <div class="btns"><button class="btn sec small" id="aiT">Verbindung testen</button></div></div>
     <div class="card"><h3 style="margin-top:0">Export</h3><div class="btns"><button class="btn sec" id="eCsv">CSV (Excel)</button><button class="btn sec" id="eLbl">QR-Etiketten aller Gegenstände</button></div></div>
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${v.map(x => `<span>${esc(x)}</span>`).join(', ')}`).join('<br>')}</p>
@@ -1249,7 +1268,10 @@ function renderMehr() {
   $('#introBtn').onclick = startIntro;
   const saveAi = () => { S.meta.ai = { provider: $('#aiP').value, key: $('#aiK').value.trim(), model: $('#aiM').value.trim() }; saveMeta(); };
   ['#aiP', '#aiK', '#aiM'].forEach(s => $(s).onchange = saveAi);
-  $('#me').onchange = e => { S.meta.me = e.target.value.trim() || t('Ich'); saveMeta(); };
+  $('#aiS').value = S.meta.aiStyle || 'standard';
+  $('#aiS').onchange = e => { S.meta.aiStyle = e.target.value; saveMeta(); toast(t('Gespeichert')); };
+  $('#aiC').onchange = e => { S.meta.aiCustom = e.target.value.slice(0, AI_CUSTOM_MAX); saveMeta(); toast(t('Gespeichert')); };
+  $('#me').onchange = e => { S.meta.me = DEFAULT_ME.includes(e.target.value.trim()) ? '' : e.target.value.trim(); saveMeta(); };
   $('#gCid').onchange = e => { S.meta.gClientId = e.target.value.trim(); saveMeta(); render(); };
   $('#dKey').onchange = e => { S.meta.dbxKey = e.target.value.trim(); saveMeta(); render(); };
   $('#bProv').onchange = async e => { const old = cloudOf(prov); if (old && connected) await old.disconnect(); S.meta.cloud = { ...S.meta.cloud, provider: e.target.value }; await saveMeta(); render(); };

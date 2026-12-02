@@ -649,7 +649,17 @@
   "Unbekannter Code: {0}": "Código desconocido: {0}",
   "Neuer Gegenstand {0}": "Nuevo objeto {0}",
   "Erkannt: {0}": "Detectado: {0}",
-  "Verschenkt/entsorgt": "Regalado/desechado"
+  "Verschenkt/entsorgt": "Regalado/desechado",
+  "Ausführlich": "Detallado",
+  "Beschreibungsstil": "Estilo de descripción",
+  "Eigene Anweisungen (optional)": "Instrucciones propias (opcional)",
+  "Kurz & knapp": "Breve y conciso",
+  "Standard": "Estándar",
+  "Wird zusätzlich zum Stil an die KI gegeben. Antwortformat und Kategorien bleiben fest, damit die Felder richtig befüllt werden.": "Se envía a la IA además del estilo. El formato de respuesta y las categorías no cambian, para que los campos se rellenen correctamente.",
+  "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "p. ej. herramientas siempre con tensión y tipo de batería; libros con autor e ISBN",
+  "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "Teléfono (para WhatsApp, con prefijo de país, p. ej. +34…)",
+  "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ Compartir con otra app (Signal, SMS, correo …)",
+  "Modell (leer = Standard)": "Modelo (vacío = predeterminado)"
  },
  "patterns": {
   ", zurück bis {0}": ", devolver antes del {0}",

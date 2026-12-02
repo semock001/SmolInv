@@ -50,7 +50,7 @@ blk = s[i:j].replace('${GUIDE_URL}', 'https://github.com/semock001/SmolInv/blob/
 for m in re.finditer(r"\b(t|x): (['`])((?:\\.|(?!\2)[\s\S])*)\2", blk): strings.add(m.group(3).replace("\\'", "'"))
 for m in re.finditer(r"btn: \['([^']+)'", blk): strings.add(m.group(1))
 strings = {x for x in strings if not x.startswith('{') or LETTER.search(x)}
-NOISE = re.compile(r'^(DESCRIPTION|DTSTAMP|SUMMARY|UID|URL|BEGIN|END|PRODID|TRIGGER|ACTION|VERSION|METHOD|CALSCALE):|\.(ics|csv|json|png|js)$|px$|^(ai-box|badge|btn|chip|status|display|top|bottom|padding)\b|^Write |^(Bearer|Upload|Download) |^(application|image|text)/|^(anthropic|gemini|openai|claude|gpt)|^Reply only')
+NOISE = re.compile(r'^(DESCRIPTION|DTSTAMP|SUMMARY|UID|URL|BEGIN|END|PRODID|TRIGGER|ACTION|VERSION|METHOD|CALSCALE):|\.(ics|csv|json|png|js)$|px$|^(ai-box|badge|btn|chip|status|display|top|bottom|padding)\b|^Write |^(Bearer|Upload|Download) |^(application|image|text)/|^(anthropic|gemini|openai|claude|gpt)|^Reply only|^Länge: |^(Me|Yo|Moi|Eu)$|Schlagwörter: Produktart')
 strings = {x for x in strings if not NOISE.search(x)}
 patterns = {x for x in patterns if not NOISE.search(x)}
 out = {'strings': sorted(strings), 'patterns': sorted(patterns)}

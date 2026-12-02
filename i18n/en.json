@@ -650,7 +650,17 @@
   "Unbekannter Code: {0}": "Unknown code: {0}",
   "Neuer Gegenstand {0}": "New item {0}",
   "Erkannt: {0}": "Detected: {0}",
-  "Verschenkt/entsorgt": "Given away/disposed of"
+  "Verschenkt/entsorgt": "Given away/disposed of",
+  "Ausführlich": "Detailed",
+  "Beschreibungsstil": "Description style",
+  "Eigene Anweisungen (optional)": "Own instructions (optional)",
+  "Kurz & knapp": "Short & concise",
+  "Standard": "Standard",
+  "Wird zusätzlich zum Stil an die KI gegeben. Antwortformat und Kategorien bleiben fest, damit die Felder richtig befüllt werden.": "Passed to the AI in addition to the style. Response format and categories stay fixed so the fields are filled correctly.",
+  "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "e.g. always state voltage and battery type for tools; books with author and ISBN",
+  "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "Phone (for WhatsApp, with country code e.g. +44…)",
+  "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ Share via another app (Signal, SMS, email …)",
+  "Modell (leer = Standard)": "Model (empty = default)"
  },
  "patterns": {
   ", zurück bis {0}": ", back by {0}",
