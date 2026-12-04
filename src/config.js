@@ -3,5 +3,5 @@
 // dropboxAppKey: App-Key einer Dropbox-App mit Zugriffsart „App folder“ (PKCE, ohne App-Secret)
 const CONFIG = {
   googleClientId: '',
-  dropboxAppKey: '',
+  dropboxAppKey: 'eksq601fnfk9ck9',
 };
