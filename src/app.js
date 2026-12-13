@@ -54,11 +54,15 @@ function startTranslator() {
 async function loadLanguage() {
   try { const r = await fetch('i18n/languages.json'); if (r.ok) I18N.langs = await r.json(); } catch (e) {}
   const pref = S.meta.lang || 'system';
-  const sys = (navigator.languages || [navigator.language || 'de']).map(l => l.toLowerCase().split('-')[0]);
-  const code = pref !== 'system' ? pref : (sys.find(c => I18N.langs.some(l => l.code === c)) || 'en');
+  // Systemsprache: erst genauer Treffer (z. B. sr-latn), dann Hauptsprache (de), dann Variante (sr → sr-Latn)
+  const sys = (navigator.languages || [navigator.language || 'de']).map(l => l.toLowerCase());
+  const codes = I18N.langs.map(l => l.code), lc = c => c.toLowerCase();
+  const match = l => codes.find(c => lc(c) === l) || codes.find(c => lc(c) === l.split('-').slice(0, 2).join('-'))
+    || codes.find(c => lc(c) === l.split('-')[0]) || codes.find(c => lc(c).startsWith(l.split('-')[0] + '-'));
+  const code = pref !== 'system' ? pref : (sys.map(match).find(Boolean) || 'en');
   I18N.lang = code; I18N.dict = null; I18N.pats = [];
   const info = I18N.langs.find(l => l.code === code) || {};
-  I18N.locale = pref === 'system' && navigator.language?.toLowerCase().startsWith(code) ? navigator.language : (info.locale || code);
+  I18N.locale = pref === 'system' && navigator.language?.toLowerCase().startsWith(code.toLowerCase()) ? navigator.language : (info.locale || code);
   I18N.dir = info.dir || 'ltr';
   if (code !== 'de') {
     try {

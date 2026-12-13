@@ -62,5 +62,10 @@ Mit deiner Übersetzung stimmst du zu, dass sie unter der Lizenz des Projekts (A
 | zh | 简体中文 | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
 | hi | हिन्दी | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
 | bn | বাংলা | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
+| sr-Latn | Srpski (latinica) | vollständig, KI-übersetzt, Prüfung durch Muttersprachler gesucht |
 
 Korrekturen an einer bestehenden Sprache: einfach die Werte in der Datei ändern und einen Pull Request stellen.
+
+## Schrift-Varianten
+
+Sprachen mit mehreren Schriften bekommen den Schriftcode im Dateinamen, z. B. `sr-Latn.json` (Serbisch, lateinisch). Eine kyrillische Fassung käme als `sr-Cyrl.json` dazu. Die App wählt bei „System“ zuerst den genauen Treffer (`sr-Latn-RS` → `sr-Latn`), sonst die Hauptsprache und zuletzt die erste Variante dieser Sprache (`sr-RS` → `sr-Latn`).

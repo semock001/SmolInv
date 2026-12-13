@@ -7,5 +7,6 @@
  {"code": "id", "name": "Bahasa Indonesia", "english": "Indonesian", "locale": "id-ID", "dir": "ltr"},
  {"code": "zh", "name": "简体中文", "english": "Chinese (Simplified)", "locale": "zh-CN", "dir": "ltr"},
  {"code": "hi", "name": "हिन्दी", "english": "Hindi", "locale": "hi-IN", "dir": "ltr"},
- {"code": "bn", "name": "বাংলা", "english": "Bengali", "locale": "bn-BD", "dir": "ltr"}
+ {"code": "bn", "name": "বাংলা", "english": "Bengali", "locale": "bn-BD", "dir": "ltr"},
+ {"code": "sr-Latn", "name": "Srpski (latinica)", "english": "Serbian (Latin script)", "locale": "sr-Latn-RS", "dir": "ltr"}
 ]
