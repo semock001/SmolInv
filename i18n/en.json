@@ -660,7 +660,9 @@
   "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "e.g. always state voltage and battery type for tools; books with author and ISBN",
   "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "Phone (for WhatsApp, with country code e.g. +44…)",
   "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ Share via another app (Signal, SMS, email …)",
-  "Modell (leer = Standard)": "Model (empty = default)"
+  "Modell (leer = Standard)": "Model (empty = default)",
+  "Neue Version verfügbar": "New version available",
+  "Neu laden": "Reload"
  },
  "patterns": {
   ", zurück bis {0}": ", back by {0}",
@@ -705,6 +707,7 @@
   "„{0}“ in den Papierkorb legen? 30 Tage wiederherstellbar.": "Move “{0}” to the trash? Restorable for 30 days.",
   "▦ {0} erkannt.": "▦ {0} detected.",
   "✨ Vorschlag von {0}{1}": "✨ Suggestion from {0}{1}",
-  "📍 Standort {0}.": "📍 Location {0}."
+  "📍 Standort {0}.": "📍 Location {0}.",
+  "Build {0} UTC": "Build {0} UTC"
  }
 }

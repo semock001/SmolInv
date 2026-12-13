@@ -1262,7 +1262,7 @@ function renderMehr() {
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
       <p class="hint" data-nt>© 2026 semock001 · <a href="https://github.com/semock001/SmolInv/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a> · <a href="https://github.com/semock001/SmolInv" target="_blank" rel="noopener">${t('Quellcode')}</a> · <a href="https://github.com/semock001/SmolInv/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">${t('Fremdlizenzen')}</a> · <a href="https://github.com/semock001/SmolInv/tree/main/i18n" target="_blank" rel="noopener">${t('Übersetzen helfen')}</a></p>
-      <p class="hint">SmolInv · Prototyp-Version 0.8 · Daten nur lokal in diesem Browser.</p></div>`;
+      <p class="hint">SmolInv · Prototyp-Version 0.8 · Daten nur lokal in diesem Browser. <span data-nt>Build ${esc(typeof BUILD === 'string' ? BUILD : 'dev')} UTC</span></p></div>`;
   $('#sLang').value = S.meta.lang || 'system'; $('#sH12').value = S.meta.hour12 || 'system'; $('#sTz').value = S.meta.tz || 'system'; $('#sCur').value = S.meta.currency || 'EUR';
   $('#sLang').onchange = async e => { S.meta.lang = e.target.value; await saveMeta(); await loadLanguage(); startTranslator(); render(); };
   $('#sH12').onchange = e => { S.meta.hour12 = e.target.value; saveMeta(); render(); };
@@ -1534,7 +1534,24 @@ async function init() {
   if ((m = h.match(/^#h=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveHandover(m[1]); }
   else if ((m = h.match(/^#r=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveReturn(m[1]); }
   setTimeout(autoBackupCheck, 3000);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  registerSW();
+}
+// Updates: beim Zurückkehren in die App nach neuer Version fragen; ist eine da, Hinweis zum Neuladen
+function registerSW() {
+  if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+  const had = !!navigator.serviceWorker.controller; let shown = false, last = Date.now();
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - last > 60000) { last = Date.now(); reg.update().catch(() => {}); }
+    });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || shown) return; shown = true;
+    const b = document.createElement('div'); b.id = 'updBar';
+    b.innerHTML = `<span>${esc(t('Neue Version verfügbar'))}</span><button class="btn small">${esc(t('Neu laden'))}</button>`;
+    b.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(b);
+  });
 }
 window.addEventListener('hashchange', () => { const m = location.hash.match(/^#([hr])=([\w-]+)/); if (m) { history.replaceState(null, '', location.pathname); (m[1] === 'h' ? receiveHandover : receiveReturn)(m[2]); } });
 init().catch(e => { document.body.innerHTML = `<p style="padding:20px">Start fehlgeschlagen: ${esc(e.message)}</p>`; });

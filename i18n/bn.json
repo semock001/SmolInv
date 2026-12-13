@@ -659,7 +659,9 @@
   "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "যেমন যন্ত্রের ক্ষেত্রে সবসময় ভোল্টেজ ও ব্যাটারির ধরন লিখুন; বইয়ের ক্ষেত্রে লেখক ও ISBN",
   "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "ফোন (WhatsApp-এর জন্য, দেশের কোডসহ, যেমন +880…)",
   "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ অন্য অ্যাপে শেয়ার করুন (Signal, SMS, ইমেইল …)",
-  "Modell (leer = Standard)": "মডেল (ফাঁকা = ডিফল্ট)"
+  "Modell (leer = Standard)": "মডেল (ফাঁকা = ডিফল্ট)",
+  "Neue Version verfügbar": "নতুন সংস্করণ উপলব্ধ",
+  "Neu laden": "আবার লোড করুন"
  },
  "patterns": {
   ", zurück bis {0}": ", {0}-এর মধ্যে ফেরত",
@@ -704,6 +706,7 @@
   "„{0}“ in den Papierkorb legen? 30 Tage wiederherstellbar.": "“{0}” ট্র্যাশে সরাবেন? ৩০ দিন পর্যন্ত ফিরিয়ে আনা যাবে।",
   "▦ {0} erkannt.": "▦ {0} শনাক্ত হয়েছে।",
   "✨ Vorschlag von {0}{1}": "✨ {0}-এর প্রস্তাব{1}",
-  "📍 Standort {0}.": "📍 অবস্থান {0}।"
+  "📍 Standort {0}.": "📍 অবস্থান {0}।",
+  "Build {0} UTC": "Build {0} UTC"
  }
 }

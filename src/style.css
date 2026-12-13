@@ -116,3 +116,6 @@ a{color:var(--accent)}
 .i-step{font-size:12px;color:var(--muted)}
 .i-text{font-size:15px;line-height:1.45}
 .i-no{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
+
+#updBar{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#281f3c;color:#fff;padding:10px 12px;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#updBar .btn{flex:none}

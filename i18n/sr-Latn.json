@@ -659,7 +659,9 @@
   "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "npr. za alate uvek navesti napon i tip baterije; knjige sa autorom i ISBN-om",
   "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "Telefon (za WhatsApp, sa pozivnim brojem zemlje, npr. +381…)",
   "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ Podeli preko druge aplikacije (Signal, SMS, e-pošta …)",
-  "Modell (leer = Standard)": "Model (prazno = podrazumevano)"
+  "Modell (leer = Standard)": "Model (prazno = podrazumevano)",
+  "Neue Version verfügbar": "Dostupna je nova verzija",
+  "Neu laden": "Učitaj ponovo"
  },
  "patterns": {
   ", zurück bis {0}": ", vratiti do {0}",
@@ -704,6 +706,7 @@
   "„{0}“ in den Papierkorb legen? 30 Tage wiederherstellbar.": "Premestiti „{0}“ u kantu? Može se vratiti u roku od 30 dana.",
   "▦ {0} erkannt.": "▦ Prepoznato: {0}.",
   "✨ Vorschlag von {0}{1}": "✨ Predlog od {0}{1}",
-  "📍 Standort {0}.": "📍 Lokacija {0}."
+  "📍 Standort {0}.": "📍 Lokacija {0}.",
+  "Build {0} UTC": "Build {0} UTC"
  }
 }

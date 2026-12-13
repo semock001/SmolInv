@@ -659,7 +659,9 @@
   "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "जैसे औज़ारों के लिए हमेशा वोल्टेज और बैटरी प्रकार बताएँ; किताबों के लिए लेखक और ISBN",
   "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "फ़ोन (WhatsApp के लिए, देश कोड के साथ, जैसे +91…)",
   "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ दूसरे ऐप से साझा करें (Signal, SMS, ईमेल …)",
-  "Modell (leer = Standard)": "मॉडल (खाली = डिफ़ॉल्ट)"
+  "Modell (leer = Standard)": "मॉडल (खाली = डिफ़ॉल्ट)",
+  "Neue Version verfügbar": "नया संस्करण उपलब्ध है",
+  "Neu laden": "फिर से लोड करें"
  },
  "patterns": {
   ", zurück bis {0}": ", {0} तक लौटाएँ",
@@ -704,6 +706,7 @@
   "„{0}“ in den Papierkorb legen? 30 Tage wiederherstellbar.": "“{0}” कचरे में डालें? 30 दिन तक वापस लाया जा सकता है।",
   "▦ {0} erkannt.": "▦ {0} पहचाना गया।",
   "✨ Vorschlag von {0}{1}": "✨ {0} का सुझाव{1}",
-  "📍 Standort {0}.": "📍 स्थान {0}।"
+  "📍 Standort {0}.": "📍 स्थान {0}।",
+  "Build {0} UTC": "Build {0} UTC"
  }
 }

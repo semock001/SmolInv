@@ -659,7 +659,9 @@
   "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "ex.: ferramentas sempre com tensão e tipo de bateria; livros com autor e ISBN",
   "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "Telefone (para WhatsApp, com código do país, ex.: +55…)",
   "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ Compartilhar por outro app (Signal, SMS, e-mail …)",
-  "Modell (leer = Standard)": "Modelo (vazio = padrão)"
+  "Modell (leer = Standard)": "Modelo (vazio = padrão)",
+  "Neue Version verfügbar": "Nova versão disponível",
+  "Neu laden": "Recarregar"
  },
  "patterns": {
   ", zurück bis {0}": ", devolver até {0}",
@@ -704,6 +706,7 @@
   "„{0}“ in den Papierkorb legen? 30 Tage wiederherstellbar.": "Mover “{0}” para a lixeira? Restaurável por 30 dias.",
   "▦ {0} erkannt.": "▦ {0} detectado.",
   "✨ Vorschlag von {0}{1}": "✨ Sugestão de {0}{1}",
-  "📍 Standort {0}.": "📍 Local {0}."
+  "📍 Standort {0}.": "📍 Local {0}.",
+  "Build {0} UTC": "Build {0} UTC"
  }
 }

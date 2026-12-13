@@ -659,7 +659,9 @@
   "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "例如：工具总要写明电压和电池类型；书籍写明作者和 ISBN",
   "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "电话（用于 WhatsApp，含国家代码，例如 +86…）",
   "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ 通过其他应用分享（Signal、短信、邮件……）",
-  "Modell (leer = Standard)": "模型（留空 = 默认）"
+  "Modell (leer = Standard)": "模型（留空 = 默认）",
+  "Neue Version verfügbar": "有新版本可用",
+  "Neu laden": "重新加载"
  },
  "patterns": {
   ", zurück bis {0}": "，于 {0} 前归还",
@@ -704,6 +706,7 @@
   "„{0}“ in den Papierkorb legen? 30 Tage wiederherstellbar.": "将“{0}”移到回收站？30 天内可恢复。",
   "▦ {0} erkannt.": "▦ 已识别 {0}。",
   "✨ Vorschlag von {0}{1}": "✨ {0} 的建议{1}",
-  "📍 Standort {0}.": "📍 位置 {0}。"
+  "📍 Standort {0}.": "📍 位置 {0}。",
+  "Build {0} UTC": "Build {0} UTC"
  }
 }

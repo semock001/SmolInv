@@ -659,7 +659,9 @@
   "z. B. Werkzeug immer mit Spannung und Akkutyp nennen; Bücher mit Autor und ISBN": "mis. perkakas selalu sebut tegangan dan jenis baterai; buku dengan penulis dan ISBN",
   "Telefon (für WhatsApp, mit Ländervorwahl z. B. +49…)": "Telepon (untuk WhatsApp, dengan kode negara mis. +62…)",
   "↗ Über andere App teilen (Signal, SMS, Mail …)": "↗ Bagikan lewat aplikasi lain (Signal, SMS, email …)",
-  "Modell (leer = Standard)": "Model (kosong = bawaan)"
+  "Modell (leer = Standard)": "Model (kosong = bawaan)",
+  "Neue Version verfügbar": "Versi baru tersedia",
+  "Neu laden": "Muat ulang"
  },
  "patterns": {
   ", zurück bis {0}": ", kembalikan sebelum {0}",
@@ -704,6 +706,7 @@
   "„{0}“ in den Papierkorb legen? 30 Tage wiederherstellbar.": "Pindahkan “{0}” ke tempat sampah? Dapat dipulihkan selama 30 hari.",
   "▦ {0} erkannt.": "▦ {0} terdeteksi.",
   "✨ Vorschlag von {0}{1}": "✨ Saran dari {0}{1}",
-  "📍 Standort {0}.": "📍 Lokasi {0}."
+  "📍 Standort {0}.": "📍 Lokasi {0}.",
+  "Build {0} UTC": "Build {0} UTC"
  }
 }
