@@ -34,7 +34,7 @@ for m in re.finditer(r"'((?:\\'|[^'\n])*)'|\"((?:\\\"|[^\"\n])*)\"", s):
     x = (m.group(1) if m.group(1) is not None else m.group(2)).replace("\\'", "'")
     if ('<' in x and '>' in x) or not x: continue
     if re.search(r'[äöüÄÖÜß]', x) or (' ' in x.strip() and re.match(r'^[\W\d]*[A-ZÄÖÜa-zäöü]', x)): add_text(x)
-    elif re.match(r'^[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]*(-[A-ZÄÖÜa-zäöü][a-zäöüß]+)*$', x) and len(x) > 2 and re.search(r'[a-zäöüß]{2}', x) and not re.match(r'^[A-Z][a-z]+[A-Z]', x) and x not in ('SmolInv-Backup', 'ZXing'): add_text(x)
+    elif re.match(r'^[A-ZÄÖÜ][A-Za-zÄÖÜäöüß]*(-[A-ZÄÖÜa-zäöü][a-zäöüß]+)*$', x) and len(x) > 2 and re.search(r'[a-zäöüß]{2}', x) and not re.match(r'^[A-Z][a-z]+[A-Z]', x) and x not in ('SmolInv-Backup', 'Content-Type', 'ZXing'): add_text(x)
 # 5. Template-Literale ohne HTML (z. B. toast(`${n} Gegenstände …`))
 for m in re.finditer(r'`([^`<>]*)`', s): add_text(m.group(1))
 # 6. Werte fester Listen (Status, Rollen, Ortstypen, Standard-Kategorien)

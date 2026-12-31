@@ -25,7 +25,7 @@ header.top h1 .sub{font-size:13px;color:var(--muted);font-weight:400;margin-left
 main{padding:12px 14px;max-width:760px;margin:0 auto}
 .search{display:flex;gap:8px}
 .search input{flex:1}
-input[type=text],input[type=search],input[type=number],input[type=date],input[type=password],input[type=url],select,textarea{
+input[type=text],input[type=search],input[type=number],input[type=date],input[type=password],input[type=url],input[type=email],select,textarea{
   width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
 textarea{min-height:76px;resize:vertical}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
@@ -2424,7 +2424,7 @@ var qrcode = function() {
     return qrcode;
 }));
 </script>
-<script>const BUILD = '2026-12-13 03:29';</script>
+<script>const BUILD = '2026-12-31 18:46';</script>
 <script>// SmolInv – öffentliche App-Kennungen für die Cloud-Sicherung (keine Geheimnisse).
 // googleClientId: OAuth-Client-ID (Typ „Webanwendung“), Bereich drive.file
 // dropboxAppKey: App-Key einer Dropbox-App mit Zugriffsart „App folder“ (PKCE, ohne App-Secret)
@@ -2915,6 +2915,33 @@ function sheet(title, html, onClose) {
   $('.x', bg).onclick = () => close();
   bg.addEventListener('click', e => { if (e.target === bg) close(); });
   return { el: $('.sheet', bg), close };
+}
+// Kontaktformular: schickt an den Kartenkammer-Server, der per E-Mail weiterleitet (Doku: Kartenkammer docs/SERVER.md)
+const CONTACT = { app: 'SmolInv', url: 'https://kartenkammer.chko.eu:8787/api/kontakt', mail: 'impressum@chko.eu' };
+function contactForm() {
+  const sh = sheet(t('Kontakt'), `<p class="hint">${esc(t('Fragen, Fehler oder Wünsche zu SmolInv? Schreib mir.'))}</p>
+    <label>${esc(t('Deine Nachricht'))}</label><textarea id="kText" data-nt rows="6" maxlength="4000"></textarea>
+    <label>${esc(t('E-Mail für die Antwort (freiwillig)'))}</label><input id="kMail" data-nt type="email" maxlength="120" autocomplete="email">
+    <input id="kWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+    <p class="hint">${esc(t('Dein Text und, wenn angegeben, deine E-Mail-Adresse gehen verschlüsselt an einen Server des Betreibers und von dort per E-Mail an mich. Sie werden nur genutzt, um dir zu antworten.'))}</p>
+    <div class="btns"><button class="btn" id="kSend">${esc(t('Senden'))}</button></div>
+    <p class="hint" id="kSay" role="status" aria-live="polite" data-nt></p>`);
+  const $e = q => $(q, sh.el), say = $e('#kSay'), btn = $e('#kSend');
+  setTimeout(() => $e('#kText').focus(), 50);
+  const why = { 'text-short': t('Schreib bitte mindestens zehn Zeichen.'), 'text-long': t('Der Text ist zu lang.'), mail: t('Diese E-Mail-Adresse sieht nicht richtig aus.'), rate: t('Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.') };
+  btn.onclick = async () => {
+    const text = $e('#kText').value.trim(), mail = $e('#kMail').value.trim(), webseite = $e('#kWeb').value;
+    if (text.length < 10) { say.textContent = why['text-short']; return; }
+    btn.disabled = true; say.textContent = t('Wird gesendet …'); let error = 'offline';
+    try {
+      const r = await fetch(CONTACT.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ app: CONTACT.app, text, ...(mail ? { mail } : {}), ...(webseite ? { webseite } : {}) }) });
+      const m = await r.json().catch(() => ({})); error = r.ok && m.ok ? '' : (m.error || 'offline');
+    } catch { /* kein Netz oder Server aus */ }
+    btn.disabled = false;
+    if (!error) { $e('#kText').value = ''; say.textContent = t('Deine Nachricht ist angekommen. Danke!') + (mail ? '' : ' ' + t('Ohne E-Mail-Adresse kann ich dir nicht antworten.')); return; }
+    say.textContent = `${why[error] || t('Die Nachricht ließ sich nicht senden, dein Text ist noch da.')} ${t('Du kannst auch direkt schreiben: {0}', CONTACT.mail)}`;
+  };
 }
 function confirmBox(text, okLabel = 'OK', danger = false) {
   return new Promise(res => {
@@ -3695,6 +3722,8 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Export</h3><div class="btns"><button class="btn sec" id="eCsv">CSV (Excel)</button><button class="btn sec" id="eLbl">QR-Etiketten aller Gegenstände</button></div></div>
     <div class="card"><h3 style="margin-top:0">Kategorien</h3><p class="hint">${Object.entries(S.meta.categories).map(([k, v]) => `<b>${esc(k)}</b>: ${v.map(x => `<span>${esc(x)}</span>`).join(', ')}`).join('<br>')}</p>
       <div class="btns"><button class="btn sec small" id="cAdd">+ Hauptkategorie</button></div></div>
+    <div class="card"><h3 style="margin-top:0">Kontakt</h3><p class="hint">${esc(t('Fragen, Fehler oder Wünsche? Schreib mir über das Kontaktformular oder per E-Mail an {0}.', CONTACT.mail))}</p>
+      <div class="btns"><button class="btn sec small" id="kOpen">✉️ ${esc(t('Nachricht schreiben'))}</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
       <p class="hint" data-nt>© 2026 semock001 · <a href="https://github.com/semock001/SmolInv/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a> · <a href="https://github.com/semock001/SmolInv" target="_blank" rel="noopener">${t('Quellcode')}</a> · <a href="https://github.com/semock001/SmolInv/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">${t('Fremdlizenzen')}</a> · <a href="https://github.com/semock001/SmolInv/tree/main/i18n" target="_blank" rel="noopener">${t('Übersetzen helfen')}</a></p>
       <p class="hint">SmolInv · Prototyp-Version 0.8 · Daten nur lokal in diesem Browser. <span data-nt>Build ${esc(typeof BUILD === 'string' ? BUILD : 'dev')} UTC</span></p></div>`;
@@ -3729,6 +3758,7 @@ function renderMehr() {
   $('#eLbl').onclick = () => printLabels(S.items.filter(i => !['geloescht', 'verkauft', 'weg', 'geliehen'].includes(i.status)));
   $('#cAdd').onclick = async () => { const n = await askText(t('Neue Hauptkategorie'), t('Name')); if (n && !S.meta.categories[n]) { S.meta.categories[n] = []; saveMeta(); render(); } };
   $('#demo2').onclick = loadDemo;
+  $('#kOpen').onclick = contactForm;
   $('#wipe').onclick = async () => { if (await confirmBox(t('Wirklich ALLE Daten auf diesem Gerät löschen?'), t('Alles löschen'), true)) { for (const s of ['items', 'locations', 'persons', 'photos']) await DB.clear(s); S.items = []; S.locations = []; S.persons = []; S.meta.counter = 0; saveMeta(); render(); } };
 }
 // ---------- Sicherung: Datei, Google Drive, Dropbox ----------
@@ -3965,7 +3995,8 @@ async function init() {
   $('#fabPlus').onclick = addMenu;
   render();
   const h = location.hash; let m;
-  if (!/^#[hr]=/.test(h) && !S.meta.introDone) setTimeout(startIntro, 400);
+  if (!/^#([hr]=|kontakt$)/.test(h) && !S.meta.introDone) setTimeout(startIntro, 400);
+  if (h === '#kontakt') { history.replaceState(null, '', location.pathname + location.search); setTimeout(contactForm, 300); }
   if ((m = h.match(/^#h=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveHandover(m[1]); }
   else if ((m = h.match(/^#r=([\w-]+)/))) { history.replaceState(null, '', location.pathname + location.search); receiveReturn(m[1]); }
   setTimeout(autoBackupCheck, 3000);
@@ -3988,7 +4019,7 @@ function registerSW() {
     document.body.appendChild(b);
   });
 }
-window.addEventListener('hashchange', () => { const m = location.hash.match(/^#([hr])=([\w-]+)/); if (m) { history.replaceState(null, '', location.pathname); (m[1] === 'h' ? receiveHandover : receiveReturn)(m[2]); } });
+window.addEventListener('hashchange', () => { if (location.hash === '#kontakt') { history.replaceState(null, '', location.pathname); contactForm(); return; } const m = location.hash.match(/^#([hr])=([\w-]+)/); if (m) { history.replaceState(null, '', location.pathname); (m[1] === 'h' ? receiveHandover : receiveReturn)(m[2]); } });
 init().catch(e => { document.body.innerHTML = `<p style="padding:20px">Start fehlgeschlagen: ${esc(e.message)}</p>`; });
 </script>
 </body></html>
