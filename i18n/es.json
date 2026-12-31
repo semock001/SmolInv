@@ -677,7 +677,9 @@
   "Diese E-Mail-Adresse sieht nicht richtig aus.": "Esta dirección de correo no parece correcta.",
   "Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.": "Han llegado demasiados mensajes. Inténtalo de nuevo en diez minutos.",
   "Die Nachricht ließ sich nicht senden, dein Text ist noch da.": "No se pudo enviar el mensaje; tu texto sigue aquí.",
-  "Du kannst auch direkt schreiben: {0}": "También puedes escribir directamente: {0}"
+  "Du kannst auch direkt schreiben: {0}": "También puedes escribir directamente: {0}",
+  "Impressum": "Aviso legal",
+  "Datenschutz": "Privacidad"
  },
  "patterns": {
   ", zurück bis {0}": ", devolver antes del {0}",

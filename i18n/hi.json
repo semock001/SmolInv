@@ -677,7 +677,9 @@
   "Diese E-Mail-Adresse sieht nicht richtig aus.": "यह ईमेल पता सही नहीं लगता।",
   "Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.": "अभी बहुत सारे संदेश आए। दस मिनट बाद फिर से कोशिश करें।",
   "Die Nachricht ließ sich nicht senden, dein Text ist noch da.": "संदेश नहीं भेजा जा सका, आपका टेक्स्ट अभी भी यहाँ है।",
-  "Du kannst auch direkt schreiben: {0}": "आप सीधे भी लिख सकते हैं: {0}"
+  "Du kannst auch direkt schreiben: {0}": "आप सीधे भी लिख सकते हैं: {0}",
+  "Impressum": "कानूनी सूचना",
+  "Datenschutz": "गोपनीयता नीति"
  },
  "patterns": {
   ", zurück bis {0}": ", {0} तक लौटाएँ",

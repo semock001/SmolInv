@@ -17,6 +17,7 @@ html=f'''<!DOCTYPE html>
 </body></html>'''
 (d/'index.html').write_text(html)
 (d/'manifest.json').write_text((s/'manifest.json').read_text())
+for f in ['impressum.html','datenschutz.html']: (d/f).write_text((s/f).read_text())
 (d/'sw.js').write_text((s/'sw.js').read_text().replace('__BUILD__', BUILD.replace(' ', 'T')))
 for f in ['icon-512.png','icon-192.png','icon-180.png','icon-maskable-512.png','icon-maskable-192.png','favicon-64.png']: (d/f).write_bytes((s/f).read_bytes())
 print('ok', len(html), BUILD)

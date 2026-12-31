@@ -677,7 +677,9 @@
   "Diese E-Mail-Adresse sieht nicht richtig aus.": "Cette adresse e-mail semble incorrecte.",
   "Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.": "Trop de messages pour le moment. Réessayez dans dix minutes.",
   "Die Nachricht ließ sich nicht senden, dein Text ist noch da.": "Le message n’a pas pu être envoyé ; votre texte est toujours là.",
-  "Du kannst auch direkt schreiben: {0}": "Vous pouvez aussi écrire directement : {0}"
+  "Du kannst auch direkt schreiben: {0}": "Vous pouvez aussi écrire directement : {0}",
+  "Impressum": "Mentions légales",
+  "Datenschutz": "Confidentialité"
  },
  "patterns": {
   ", zurück bis {0}": ", retour avant le {0}",

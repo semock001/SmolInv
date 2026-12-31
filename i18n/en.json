@@ -678,7 +678,9 @@
   "Diese E-Mail-Adresse sieht nicht richtig aus.": "This email address doesn’t look right.",
   "Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.": "Too many messages just now. Please try again in ten minutes.",
   "Die Nachricht ließ sich nicht senden, dein Text ist noch da.": "The message could not be sent; your text is still here.",
-  "Du kannst auch direkt schreiben: {0}": "You can also write directly: {0}"
+  "Du kannst auch direkt schreiben: {0}": "You can also write directly: {0}",
+  "Impressum": "Legal notice",
+  "Datenschutz": "Privacy policy"
  },
  "patterns": {
   ", zurück bis {0}": ", back by {0}",

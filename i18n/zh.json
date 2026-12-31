@@ -677,7 +677,9 @@
   "Diese E-Mail-Adresse sieht nicht richtig aus.": "这个邮箱地址看起来不对。",
   "Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.": "刚才的消息太多了。请十分钟后再试。",
   "Die Nachricht ließ sich nicht senden, dein Text ist noch da.": "消息未能发送，你的文字还在。",
-  "Du kannst auch direkt schreiben: {0}": "你也可以直接写信：{0}"
+  "Du kannst auch direkt schreiben: {0}": "你也可以直接写信：{0}",
+  "Impressum": "法律声明",
+  "Datenschutz": "隐私政策"
  },
  "patterns": {
   ", zurück bis {0}": "，于 {0} 前归还",

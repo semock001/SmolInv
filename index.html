@@ -2424,7 +2424,7 @@ var qrcode = function() {
     return qrcode;
 }));
 </script>
-<script>const BUILD = '2026-12-31 18:46';</script>
+<script>const BUILD = '2026-12-31 18:51';</script>
 <script>// SmolInv – öffentliche App-Kennungen für die Cloud-Sicherung (keine Geheimnisse).
 // googleClientId: OAuth-Client-ID (Typ „Webanwendung“), Bereich drive.file
 // dropboxAppKey: App-Key einer Dropbox-App mit Zugriffsart „App folder“ (PKCE, ohne App-Secret)
@@ -2923,7 +2923,7 @@ function contactForm() {
     <label>${esc(t('Deine Nachricht'))}</label><textarea id="kText" data-nt rows="6" maxlength="4000"></textarea>
     <label>${esc(t('E-Mail für die Antwort (freiwillig)'))}</label><input id="kMail" data-nt type="email" maxlength="120" autocomplete="email">
     <input id="kWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
-    <p class="hint">${esc(t('Dein Text und, wenn angegeben, deine E-Mail-Adresse gehen verschlüsselt an einen Server des Betreibers und von dort per E-Mail an mich. Sie werden nur genutzt, um dir zu antworten.'))}</p>
+    <p class="hint">${esc(t('Dein Text und, wenn angegeben, deine E-Mail-Adresse gehen verschlüsselt an einen Server des Betreibers und von dort per E-Mail an mich. Sie werden nur genutzt, um dir zu antworten.'))} <a href="datenschutz.html" target="_blank" rel="noopener">${esc(t('Datenschutz'))}</a></p>
     <div class="btns"><button class="btn" id="kSend">${esc(t('Senden'))}</button></div>
     <p class="hint" id="kSay" role="status" aria-live="polite" data-nt></p>`);
   const $e = q => $(q, sh.el), say = $e('#kSay'), btn = $e('#kSend');
@@ -3725,7 +3725,7 @@ function renderMehr() {
     <div class="card"><h3 style="margin-top:0">Kontakt</h3><p class="hint">${esc(t('Fragen, Fehler oder Wünsche? Schreib mir über das Kontaktformular oder per E-Mail an {0}.', CONTACT.mail))}</p>
       <div class="btns"><button class="btn sec small" id="kOpen">✉️ ${esc(t('Nachricht schreiben'))}</button></div></div>
     <div class="card"><h3 style="margin-top:0">Prototyp</h3><div class="btns"><button class="btn sec small" id="demo2">Beispieldaten laden</button><button class="btn danger small" id="wipe">Alle Daten löschen</button></div>
-      <p class="hint" data-nt>© 2026 semock001 · <a href="https://github.com/semock001/SmolInv/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a> · <a href="https://github.com/semock001/SmolInv" target="_blank" rel="noopener">${t('Quellcode')}</a> · <a href="https://github.com/semock001/SmolInv/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">${t('Fremdlizenzen')}</a> · <a href="https://github.com/semock001/SmolInv/tree/main/i18n" target="_blank" rel="noopener">${t('Übersetzen helfen')}</a></p>
+      <p class="hint" data-nt>© 2026 semock001 · <a href="https://github.com/semock001/SmolInv/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a> · <a href="https://github.com/semock001/SmolInv" target="_blank" rel="noopener">${t('Quellcode')}</a> · <a href="https://github.com/semock001/SmolInv/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener">${t('Fremdlizenzen')}</a> · <a href="https://github.com/semock001/SmolInv/tree/main/i18n" target="_blank" rel="noopener">${t('Übersetzen helfen')}</a><br><a href="impressum.html" target="_blank" rel="noopener">${t('Impressum')}</a> · <a href="datenschutz.html" target="_blank" rel="noopener">${t('Datenschutz')}</a></p>
       <p class="hint">SmolInv · Prototyp-Version 0.8 · Daten nur lokal in diesem Browser. <span data-nt>Build ${esc(typeof BUILD === 'string' ? BUILD : 'dev')} UTC</span></p></div>`;
   $('#sLang').value = S.meta.lang || 'system'; $('#sH12').value = S.meta.hour12 || 'system'; $('#sTz').value = S.meta.tz || 'system'; $('#sCur').value = S.meta.currency || 'EUR';
   $('#sLang').onchange = async e => { S.meta.lang = e.target.value; await saveMeta(); await loadLanguage(); startTranslator(); render(); };

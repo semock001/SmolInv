@@ -32,3 +32,8 @@ SmolInv ist freie Software unter der [GNU Affero General Public License v3.0](LI
 Name, Logo und App-Symbol (Goblin auf Schatzkiste) gehören zum Projekt; bitte nicht so verwenden, dass der Eindruck einer offiziellen SmolInv-Version entsteht.
 
 Eingebundene Fremdkomponenten und ihre Lizenzen: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+
+## Impressum und Datenschutz
+
+- [Impressum](https://semock001.github.io/SmolInv/impressum.html)
+- [Datenschutzerklärung](https://semock001.github.io/SmolInv/datenschutz.html)

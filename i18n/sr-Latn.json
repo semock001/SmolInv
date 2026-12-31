@@ -677,7 +677,9 @@
   "Diese E-Mail-Adresse sieht nicht richtig aus.": "Ova adresa e-pošte ne izgleda ispravno.",
   "Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.": "Upravo je stiglo previše poruka. Pokušajte ponovo za deset minuta.",
   "Die Nachricht ließ sich nicht senden, dein Text ist noch da.": "Poruka nije mogla da se pošalje, vaš tekst je još tu.",
-  "Du kannst auch direkt schreiben: {0}": "Možete pisati i direktno: {0}"
+  "Du kannst auch direkt schreiben: {0}": "Možete pisati i direktno: {0}",
+  "Impressum": "Impresum",
+  "Datenschutz": "Privatnost"
  },
  "patterns": {
   ", zurück bis {0}": ", vratiti do {0}",

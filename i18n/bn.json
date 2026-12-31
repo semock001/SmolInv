@@ -677,7 +677,9 @@
   "Diese E-Mail-Adresse sieht nicht richtig aus.": "এই ইমেইল ঠিকানাটি ঠিক মনে হচ্ছে না।",
   "Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.": "এইমাত্র অনেক বার্তা এসেছে। দশ মিনিট পরে আবার চেষ্টা করুন।",
   "Die Nachricht ließ sich nicht senden, dein Text ist noch da.": "বার্তা পাঠানো যায়নি, আপনার লেখা এখনও আছে।",
-  "Du kannst auch direkt schreiben: {0}": "আপনি সরাসরিও লিখতে পারেন: {0}"
+  "Du kannst auch direkt schreiben: {0}": "আপনি সরাসরিও লিখতে পারেন: {0}",
+  "Impressum": "আইনি তথ্য",
+  "Datenschutz": "গোপনীয়তা নীতি"
  },
  "patterns": {
   ", zurück bis {0}": ", {0}-এর মধ্যে ফেরত",

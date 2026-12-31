@@ -677,7 +677,9 @@
   "Diese E-Mail-Adresse sieht nicht richtig aus.": "Alamat email ini tampaknya tidak benar.",
   "Gerade kamen zu viele Nachrichten. Versuch es in zehn Minuten noch einmal.": "Terlalu banyak pesan saat ini. Coba lagi dalam sepuluh menit.",
   "Die Nachricht ließ sich nicht senden, dein Text ist noch da.": "Pesan tidak dapat dikirim; teks Anda masih ada.",
-  "Du kannst auch direkt schreiben: {0}": "Anda juga bisa menulis langsung: {0}"
+  "Du kannst auch direkt schreiben: {0}": "Anda juga bisa menulis langsung: {0}",
+  "Impressum": "Info hukum",
+  "Datenschutz": "Privasi"
  },
  "patterns": {
   ", zurück bis {0}": ", kembalikan sebelum {0}",
